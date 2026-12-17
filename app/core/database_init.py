@@ -1,22 +1,86 @@
 import os
 import secrets
+from datetime import (
+    datetime as sx_datetime,
+    timedelta as sx_delta,
+    timezone as sx_timezone,
+)
 
 from werkzeug.security import generate_password_hash
 
 from config import ADMIN_EMAIL
 from app.core.database import db, insert, row
+from app.core.modules import MODULES
 from app.core.utils import stamp
+from app.services.approval_service import SL_APPROVAL_MODULES
+from app.services.notification_service import (
+    SL_FIX_SHAREABLE,
+    sl_fix_columns,
+    sl_fix_table_exists,
+)
 
-# Pending cross-module imports (to be wired as their source modules are extracted):
-# - stamp (app.py L117-118, redefined L27150-27152)
-# - MODULES (app.py L470)
-# - SL_APPROVAL_MODULES (app.py L20299-20311)
-# - SL_FIX_SHAREABLE (app.py L22906-22919)
-# - sl_fix_table_exists (app.py L22926-22936)
-# - sl_fix_columns (app.py L22939-22946)
-# - sl_wc_enabled (app.py L29237-29255)
-# - sx_stamp (app.py L44130-44131)
-# - SX_UAE_HOLIDAYS_2026 (app.py L47236-47264)
+# --- INIT-TIME HELPERS & CONSTANTS (app.py L29237-L29255, L44113, L44126-L44131, L47236-L47264) ---
+def sl_wc_enabled(module):
+
+    return (
+
+        module in MODULES
+
+        and module not in (
+
+            "attendance",
+            "documents",
+            "emergency",
+            "hr-notes",
+            "contracts"
+
+        )
+
+        and not MODULES[module].get("hr_only")
+
+    )
+
+
+SX_TZ = sx_timezone(sx_delta(hours=4))
+
+
+def sx_now():
+    return sx_datetime.now(SX_TZ)
+
+
+def sx_stamp():
+    return sx_now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+SX_UAE_HOLIDAYS_2026 = {
+
+    "2026-01-01": "New Year's Day",
+
+    "2026-03-19": "Eid Al Fitr Holiday",
+
+    "2026-03-20": "Eid Al Fitr",
+
+    "2026-03-21": "Eid Al Fitr Holiday",
+
+    "2026-03-22": "Eid Al Fitr Holiday",
+
+    "2026-05-26": "Arafat Day",
+
+    "2026-05-27": "Eid Al Adha",
+
+    "2026-05-28": "Eid Al Adha Holiday",
+
+    "2026-05-29": "Eid Al Adha Holiday",
+
+    "2026-06-15": "Islamic New Year",
+
+    "2026-08-28": "Prophet Muhammad's Birthday",
+
+    "2026-12-02": "Eid Al Etihad",
+
+    "2026-12-03": "Eid Al Etihad Holiday"
+
+}
 
 
 # --- init_db #1 (app.py L180-L453) ---

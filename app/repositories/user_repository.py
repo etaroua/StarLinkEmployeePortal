@@ -2,8 +2,7 @@ from flask import g
 
 from app.core.database import row, rows
 
-# pending: sen_can_choose 
-
+from app.services.employee_service import sen_can_choose
 
 # --- ACTIVE EMPLOYEES LOOKUP 
 def sen_employee_list(module):

@@ -6,8 +6,7 @@ from config import UPLOADS
 from app.core.database import rows
 from app.core.utils import stamp, today, valid_date
 
-# pending: required_documents  uses DEFAULT_REQUIRED_DOCUMENTS  & DOCUMENT_TYPES 
-# pending: IDENTITY_DOCUMENT_TYPES 
+from app.services.document_service import IDENTITY_DOCUMENT_TYPES, required_documents
 
 
 # --- MISSING DOCUMENTS QUERY 

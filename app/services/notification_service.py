@@ -1,13 +1,17 @@
 import re as nc2_re
 import re as nt3_re
 
-from flask import g
+from flask import g, url_for
 
-from app.core.database import row
+from app import app
+from app.core.database import db, row, rows
+from app.core.modules import MODULES
+from app.core.permissions import admin
 from app.core.utils import sl_uae_notification_time
+from app.services.approval_service import SL_APPROVAL_MODULES
 
 
-# --- NOTIFICATION CENTRE V2 HELPERS 
+# --- NOTIFICATION CENTRE V2 HELPERS (app.py L57134-L57172) ---
 def nc2_time(item):
 
     value = str(sl_uae_notification_time(item))
@@ -49,7 +53,7 @@ def nc2_event_title(item):
     )
 
 
-# --- CLICKABLE NOTIFICATIONS V3 HELPERS 
+# --- CLICKABLE NOTIFICATIONS V3 HELPERS (app.py L58132-L58136, L58253-L58551) ---
 def nt3_current_actor():
 
     user = g.get("user")
@@ -312,3 +316,249 @@ def nt3_approval(item):
         "read": bool(item["read"])
 
     }
+
+
+# --- PORTAL NOTIFICATION DB HELPERS & PENDING APPROVALS (app.py L22896-L22919, L22926-L22946, L23506-L23699) ---
+SL_FIX_ROUTED = tuple(
+    globals().get(
+        "SL_APPROVAL_MODULES",
+        globals().get(
+            "WORKFLOW_MODULES",
+            globals().get("ROUTED", ())
+        )
+    )
+)
+
+SL_FIX_SHAREABLE = (
+    "tickets",
+    "support",
+    "leaves",
+    "timesheets",
+    "extra-work",
+    "tasks",
+    "onboarding",
+    "assets",
+    "trainings",
+    "skills",
+    "transportation",
+    "team-calendar"
+)
+
+
+def sl_fix_table_exists(connection, table):
+
+    return bool(connection.execute(
+        """
+        SELECT name
+        FROM sqlite_master
+        WHERE type='table'
+        AND name=?
+        """,
+        (table,)
+    ).fetchone())
+
+
+def sl_fix_columns(connection, table):
+
+    return {
+        item[1]
+        for item in connection.execute(
+            f"PRAGMA table_info({table})"
+        )
+    }
+
+
+def sl_fix_pending_approvals():
+
+    if not g.user:
+        return []
+
+    uid = g.user["id"]
+
+    connection = db()
+
+    results = []
+
+    for module, config in MODULES.items():
+
+        if module in ("attendance", "hr-notes"):
+            continue
+
+        routed = module in SL_FIX_ROUTED
+
+        if not admin() and not routed:
+            continue
+
+        table = config.get("table")
+
+        if not table:
+            continue
+
+        if not sl_fix_table_exists(connection, table):
+            continue
+
+        columns = sl_fix_columns(
+            connection,
+            table
+        )
+
+        if not {
+            "id", "user_id", "status"
+        }.issubset(columns):
+
+            continue
+
+        sql = f"""
+
+            SELECT
+
+                r.id,
+                r.user_id,
+                r.status,
+                u.name AS employee_name,
+
+                COALESCE((
+
+                    SELECT MAX(h.id)
+                    FROM approval_history h
+
+                    WHERE h.module=?
+                    AND h.record_id=r.id
+
+                ),0) AS history_version,
+
+                COALESCE((
+
+                    SELECT MAX(n.id)
+                    FROM sl_notifications n
+
+                    WHERE n.module=?
+                    AND n.record_id=r.id
+
+                ),0) AS record_version
+
+            FROM {table} r
+
+            JOIN users u ON u.id=r.user_id
+
+            WHERE r.status IN (
+                'Pending',
+                'Open',
+                'In Progress'
+            )
+
+        """
+
+        args = [module, module]
+
+        if table == "employee_records":
+
+            sql += " AND r.module=?"
+
+            args.append(module)
+
+        for item in rows(sql, args):
+            if item["user_id"] == uid:
+                continue
+
+
+            reviewer = None
+
+            if routed:
+
+                helper = globals().get(
+                    "next_reviewer"
+                )
+
+                if helper:
+
+                    reviewer = helper(
+
+                        item["user_id"],
+                        module,
+                        item["id"]
+
+                    )
+
+            if admin():
+
+                # HR receives requests at the HR stage.
+
+                if reviewer is not None:
+                    continue
+
+            else:
+
+                if reviewer != uid:
+                    continue
+
+                if item["user_id"] == uid:
+                    continue
+
+            key = (
+
+                f"{module}:{item['id']}:"
+
+                f"{item['history_version']}:"
+
+                f"{item['record_version']}:"
+
+                f"{item['status']}"
+
+            )
+
+            if admin() and "review_record" in app.view_functions:
+
+                destination = url_for(
+
+                    "review_record",
+
+                    module=module,
+
+                    record_id=item["id"]
+
+                )
+
+            elif "team_approvals" in app.view_functions:
+
+                destination = url_for("team_approvals")
+
+            else:
+
+                destination = url_for("dashboard")
+
+            results.append({
+
+                "key": key,
+
+                "employee": item["employee_name"],
+
+                "title": config.get("title", module),
+
+                "record_id": item["id"],
+
+                "url": destination
+
+            })
+
+    seen = {
+
+        item["notification_key"]
+
+        for item in rows("""
+
+            SELECT notification_key
+
+            FROM sl_approval_notification_reads
+
+            WHERE user_id=?
+
+        """, (uid,))
+
+    }
+
+    for item in results:
+
+        item["read"] = item["key"] in seen
+
+    return results

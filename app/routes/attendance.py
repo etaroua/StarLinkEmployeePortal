@@ -1,10 +1,23 @@
 import io
 import base64
+import hmac as sx_hmac
 import secrets
 import sqlite3
+import sqlite3 as sx_sqlite
 import binascii
+from datetime import (
+    date as fh_date,
+    date as slh_date,
+    date as sx_date,
+    datetime as sx_datetime,
+    time as sx_time,
+    timedelta as fh_timedelta,
+    timedelta as slh_timedelta,
+    timedelta as sx_delta,
+    timezone as sx_timezone,
+)
 
-from flask import abort, flash, g, redirect, request, Response, url_for
+from flask import abort, flash, g, redirect, request, Response, session, url_for
 from itsdangerous import BadData, URLSafeTimedSerializer
 from PIL import Image, ImageOps, UnidentifiedImageError
 
@@ -15,15 +28,47 @@ from app.core.permissions import admin, require
 from app.core.security import field
 from app.core.utils import now, stamp, today
 from app.repositories.attendance_repository import current_attendance
+from app.services.attendance_service import (
+    slh_attendance_hours,
+    slh_can_view_employee,
+    sx_work_mode,
+)
 
-# Pending cross-module imports (to be wired as their source patches are extracted):
-# - slh_attendance_hours (app.py L30603-30643)
-# - slh_can_view_employee (app.py L30578-30596)
-# - slh_date, slh_timedelta (app.py L30120)
-# - fh_date, fh_timedelta (app.py L32849)
-# - sx_date, sx_datetime, sx_time (app.py L44101), sx_sqlite (L44110), SX_TZ (L44113),
-#   sx_now (L44126-44127), sx_stamp (L44130-44131), sx_csrf (L44140-44148),
-#   sx_audit (L44151-44162), sx_work_mode (L44330-44339)
+# --- WORKFORCE OPERATIONS HELPERS (app.py L44113, L44126-L44131, L44140-L44162) ---
+SX_TZ = sx_timezone(sx_delta(hours=4))
+
+
+def sx_now():
+    return sx_datetime.now(SX_TZ)
+
+
+def sx_stamp():
+    return sx_now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def sx_csrf():
+
+    expected = session.get("csrf", "")
+    supplied = request.form.get("csrf", "")
+
+    if not expected or not sx_hmac.compare_digest(
+        expected, supplied
+    ):
+        abort(403)
+
+
+def sx_audit(connection, message):
+
+    connection.execute("""
+        INSERT INTO audit_logs (
+            user_id, action, created_at
+        )
+        VALUES (?,?,?)
+    """, (
+        g.user["id"],
+        message,
+        sx_stamp()
+    ))
 
 
 # --- DAILY ATTENDANCE (app.py L6501-L6969) ---
