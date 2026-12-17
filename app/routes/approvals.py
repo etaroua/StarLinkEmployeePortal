@@ -3,9 +3,8 @@ from flask import url_for
 from app import app
 from app.core.database import count, rows
 from app.core.decorators import admin_required
-
-# Pending cross-module imports (to be wired as their source modules are extracted):
-# - MODULES 
+from app.core.modules import MODULES
+from app.core.ui import page, table_page 
 
 
 # --- CENTRAL APPROVAL CENTER

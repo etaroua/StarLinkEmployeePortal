@@ -1,10 +1,7 @@
 from app import app
-
-# Pending cross-module import (to be wired when page() layout renderer is extracted):
-# - page (app.py L3693-3710, redefined 17 more times through L50562-50624)
+from app.core.ui import page
 
 
-# --- ERROR HANDLING (app.py L8669-L8712) ---
 @app.errorhandler(400)
 @app.errorhandler(403)
 @app.errorhandler(404)

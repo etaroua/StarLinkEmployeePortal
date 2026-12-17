@@ -2,11 +2,9 @@ from flask import abort, g, request
 
 from app import app
 from app.core.database import db
+from app.core.modules import MODULES
 from app.core.security import csrf
 from app.core.utils import stamp
-
-# Pending cross-module import (to be wired when app/core/modules.py is extracted):
-# - MODULES (app.py L470)
 
 
 # --- HR PERMISSION SYSTEM 

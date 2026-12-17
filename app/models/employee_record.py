@@ -4,10 +4,8 @@ from flask import abort, g
 
 from app import app
 from app.core.database import row, rows
+from app.core.modules import MODULES
 from app.core.permissions import admin, allowed, require
-
-# Pending cross-module import (to be wired when app/core/modules.py is extracted):
-
 
 # --- GENERIC MODULE SECURITY 
 def get_module(module):
