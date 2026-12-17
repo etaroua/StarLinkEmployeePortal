@@ -1,0 +1,8 @@
+.env
+.secret_key
+sscm.db
+sscm.db-*
+private_uploads/
+__pycache__/
+*.pyc
+.venv/
