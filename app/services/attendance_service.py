@@ -5,6 +5,9 @@ from datetime import (
     datetime as fh_datetime,
     timedelta as fh_timedelta,
     date as sx_date,
+    datetime as sx_datetime,
+    time as sx_time,
+    timedelta as sx_delta,
 )
 
 from flask import abort, g, request
@@ -13,8 +16,7 @@ from app.core.database import rows
 from app.core.permissions import admin
 
 
-
-# --- WORKING HOURS & ATTENDANCE HELPERS 
+# --- WORKING HOURS & ATTENDANCE HELPERS (app.py L30445-L30643) ---
 def slh_calculate_hours(
     start_date,
     start_time,
@@ -141,7 +143,7 @@ def slh_attendance_hours(item):
         return None
 
 
-# --- FINAL HOURS ATTENDANCE FORMATTER 
+# --- FINAL HOURS ATTENDANCE FORMATTER (app.py L33589-L33631) ---
 def fh_attendance_hours(item):
 
     data = dict(item)
@@ -187,7 +189,7 @@ def fh_attendance_hours(item):
         return "Review Required"
 
 
-# --- WORK MODES & VALIDATION 
+# --- WORK MODES & VALIDATION (app.py L44115-L44119, L44330-L44339) ---
 SX_WORK_MODES = (
     "Office",
     "WFH",
@@ -207,7 +209,7 @@ def sx_work_mode():
     return mode
 
 
-# --- PUBLIC HOLIDAYS CACHE 
+# --- PUBLIC HOLIDAYS CACHE (app.py L44768-L44780) ---
 def sx_holidays():
 
     if not hasattr(g, "sx_holiday_cache"):
@@ -223,7 +225,7 @@ def sx_holidays():
     return g.sx_holiday_cache
 
 
-# --- DAY TYPE & ATTENDANCE HOURS BREAKDOWN 
+# --- DAY TYPE & ATTENDANCE HOURS BREAKDOWN (app.py L47372-L47514) ---
 def sx_day_type(day):
 
     if day.isoformat() in sx_holidays():
@@ -362,3 +364,198 @@ def sx_attendance_hours(item):
         return result
 
     return result
+
+
+# --- ATTENDANCE HOURS CALCULATION HELPERS (app.py L45051-L45060, L45063-L45242) ---
+def sx_datetime_value(day, clock):
+
+    result = sx_datetime.fromisoformat(
+        str(day) + "T" + str(clock)
+    )
+
+    if result.tzinfo:
+        raise ValueError("Use local UAE times.")
+
+    return result
+
+
+def sx_hours_parts(
+    start_date,
+    start_time,
+    end_date,
+    end_time,
+    holidays=None
+):
+
+    beginning = sx_datetime_value(
+        start_date,
+        start_time
+    )
+
+    ending = sx_datetime_value(
+        end_date or start_date,
+        end_time
+    )
+
+    if ending <= beginning:
+
+        raise ValueError(
+            "End date and time must be after start."
+        )
+
+    if ending - beginning > sx_delta(days=366):
+
+        raise ValueError(
+            "Working duration cannot exceed 366 days."
+        )
+
+    holidays = (
+        sx_holidays()
+        if holidays is None
+        else holidays
+    )
+
+    total_seconds = int(
+        (ending - beginning).total_seconds()
+    )
+
+    regular_seconds = 0
+
+    holiday_seconds = 0
+
+    sunday_seconds = 0
+
+    daily_details = []
+
+    day = beginning.date()
+
+    while day <= ending.date():
+
+        day_start = sx_datetime.combine(
+            day,
+            sx_time(0, 0)
+        )
+
+        day_end = day_start + sx_delta(days=1)
+
+        actual_start = max(
+            beginning,
+            day_start
+        )
+
+        actual_end = min(
+            ending,
+            day_end
+        )
+
+        worked_seconds = max(
+            0,
+            int(
+                (actual_end - actual_start)
+                .total_seconds()
+            )
+        )
+
+        if worked_seconds == 0:
+
+            day += sx_delta(days=1)
+
+            continue
+
+        # =============================================
+        # UAE PUBLIC HOLIDAY
+        # All hours count as overtime.
+        # =============================================
+
+        if day.isoformat() in holidays:
+
+            daily_regular = 0
+
+            holiday_seconds += worked_seconds
+
+            day_type = "Public Holiday"
+
+        # =============================================
+        # SUNDAY - WEEKLY DAY OFF
+        # All hours count as overtime.
+        # =============================================
+
+        elif day.weekday() == 6:
+
+            daily_regular = 0
+
+            sunday_seconds += worked_seconds
+
+            day_type = "Sunday"
+
+        # =============================================
+        # MONDAY TO SATURDAY
+        # First 8 hours are regular working hours.
+        # All additional hours count as overtime.
+        # =============================================
+
+        else:
+
+            daily_regular = min(
+                worked_seconds,
+                8 * 3600
+            )
+
+            day_type = "Working Day"
+
+        daily_overtime = (
+            worked_seconds - daily_regular
+        )
+
+        regular_seconds += daily_regular
+
+        daily_details.append({
+
+            "date": day.isoformat(),
+
+            "day_type": day_type,
+
+            "total": worked_seconds / 3600,
+
+            "regular": daily_regular / 3600,
+
+            "overtime": daily_overtime / 3600
+
+        })
+
+        day += sx_delta(days=1)
+
+    # Round to two decimal places.
+    # Regular + overtime must equal total hours.
+
+    total_units = (
+        total_seconds + 18
+    ) // 36
+
+    regular_units = (
+        regular_seconds + 18
+    ) // 36
+
+    overtime_units = (
+        total_units - regular_units
+    )
+
+    return {
+
+        "total": total_units / 100,
+
+        "regular": regular_units / 100,
+
+        "overtime": overtime_units / 100,
+
+        "holiday": round(
+            holiday_seconds / 3600, 2
+        ),
+
+        "sunday": round(
+            sunday_seconds / 3600, 2
+        ),
+
+        "days": daily_details
+
+    }

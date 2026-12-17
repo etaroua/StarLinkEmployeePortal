@@ -11,13 +11,12 @@ from flask import request
 from app import app
 from app.core.decorators import login_required
 from app.core.permissions import require
+from app.core.ui import page
 from app.models.employee_record import module_rows
 from app.models.leave import slcr_status
 
 
-
-
-# --- MONTHLY VACATION CALENDAR 
+# --- MONTHLY VACATION CALENDAR (app.py L36294-L36939) ---
 @app.get("/vacation-calendar")
 @login_required
 def slcr_vacation_calendar():

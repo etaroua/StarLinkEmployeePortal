@@ -7,14 +7,18 @@ from werkzeug.security import generate_password_hash
 from app import app
 from app.core.database import db, row, rows, save
 from app.core.decorators import admin_required
+from app.core.modules import F, MODULES
 from app.core.permissions import ACTION_COLUMNS, PERMISSION_NAMES, save_permissions
 from app.core.security import audit, field
+from app.core.ui import page
 from app.core.utils import stamp, today
 from app.models.user import employee_error
+from app.services.approval_service import decision
+from app.services.employee_service import employee_fields, validate_fields
+from app.services.permission_service import default_workflow_permissions
 
 
-
-# --- ADD EMPLOYEE 
+# --- ADD EMPLOYEE (app.py L4100-L4377) ---
 @app.route("/employees/add", methods=["GET", "POST"])
 @admin_required
 def add_employee():
@@ -295,7 +299,7 @@ def add_employee():
     )
 
 
-# --- WORKFORCE MANAGEMENT & EMPLOYEE ADMIN 
+# --- WORKFORCE MANAGEMENT & EMPLOYEE ADMIN (app.py L5164-L5528) ---
 @app.route("/employees")
 @app.route("/WorkforceManagement")
 @admin_required

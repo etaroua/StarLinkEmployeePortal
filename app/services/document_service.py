@@ -9,12 +9,12 @@ from werkzeug.utils import secure_filename
 
 from config import UPLOADS
 from app.core.database import db, insert
+from app.core.modules import DOCUMENT_TYPES
 from app.core.security import audit
 from app.core.utils import stamp, today, valid_date
 
 
-
-# --- DEFAULT REQUIRED DOCUMENTS 
+# --- DEFAULT REQUIRED DOCUMENTS (app.py L8813-L8819) ---
 DEFAULT_REQUIRED_DOCUMENTS = (
 
     "Passport",
@@ -24,7 +24,7 @@ DEFAULT_REQUIRED_DOCUMENTS = (
 )
 
 
-# --- REQUIRED DOCUMENT CONFIGURATION 
+# --- REQUIRED DOCUMENT CONFIGURATION (app.py L9141-L9155) ---
 def required_documents(user):
 
     if user["required_docs"] is None:
@@ -42,7 +42,7 @@ def required_documents(user):
     )
 
 
-# --- ONBOARDING DOCUMENT UPLOAD 
+# --- ONBOARDING DOCUMENT UPLOAD (app.py L9415-L9542) ---
 def save_onboarding_document(uid, category, expiry):
 
     uploaded = request.files.get("document")
@@ -173,7 +173,7 @@ def save_onboarding_document(uid, category, expiry):
     return True
 
 
-# --- MANDATORY IDENTITY DOCUMENT TYPES 
+# --- MANDATORY IDENTITY DOCUMENT TYPES (app.py L16493-L16503) ---
 IDENTITY_DOCUMENT_TYPES = (
 
     ("emirates_id", "Emirates ID", "Emirates ID"),
@@ -187,7 +187,7 @@ IDENTITY_DOCUMENT_TYPES = (
 )
 
 
-# --- IDENTITY DOCUMENT VALIDATION 
+# --- IDENTITY DOCUMENT VALIDATION (app.py L16735-L16813) ---
 def prepare_identity_document(uploaded):
 
     original = secure_filename(uploaded.filename or "")

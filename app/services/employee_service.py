@@ -4,12 +4,13 @@ from datetime import time
 from flask import abort, g, request
 
 from app.core.database import row, rows
+from app.core.modules import F
 from app.core.permissions import allowed, require
 from app.core.security import field
 from app.core.utils import valid_date
 
-from app.core.modules import F
-# --- DEPARTMENTS, EMPLOYEE FIELDS & VALIDATION
+
+# --- DEPARTMENTS, EMPLOYEE FIELDS & VALIDATION (app.py L3905-L3969) ---
 def department_names():
 
     return [
@@ -77,7 +78,7 @@ def validate_fields(fields):
     return data
 
 
-# --- PROFILE PHOTO CHECKS 
+# --- PROFILE PHOTO CHECKS (app.py L9205-L9219) ---
 def has_profile_photo(uid):
 
     return bool(
@@ -95,7 +96,7 @@ def has_profile_photo(uid):
     )
 
 
-# --- PROFILE FIELDS & COMPLETION CHECK 
+# --- PROFILE FIELDS & COMPLETION CHECK (app.py L12456-L12474, L12483-L12517) ---
 PROFILE_FIELDS = (
 
     ("name", "Full Name", "text", 150),
@@ -154,7 +155,7 @@ def profile_required(user):
     return False
 
 
-# --- STREAMLINED ONBOARDING PHOTO CHECK 
+# --- STREAMLINED ONBOARDING PHOTO CHECK (app.py L19376-L19388) ---
 def account_has_profile_picture(uid):
 
     return bool(row("""
@@ -170,7 +171,8 @@ def account_has_profile_picture(uid):
     """, (uid,)))
 
 
-# --- COMPANY RECORD ACCESS & EMPLOYEE SELECTION 
+# --- COMPANY RECORD ACCESS & EMPLOYEE SELECTION (app.py L43578-L43609, L43654-L43712) ---
+def sen_real_admin():
 
     return bool(
         g.user

@@ -7,10 +7,11 @@ from app.core.database import db, insert, row, rows, save
 from app.core.decorators import admin_required
 from app.core.permissions import PERMISSION_NAMES, save_permissions
 from app.core.security import audit, field
+from app.core.ui import TABLE, page, table_page
 from app.models.user import selected_employee, staff_list
 
 
-# --- PERMISSIONS MANAGEMENT 
+# --- PERMISSIONS MANAGEMENT (app.py L5535-L5718) ---
 @app.route("/permissions", methods=["GET", "POST"])
 @admin_required
 def permissions():
@@ -197,7 +198,7 @@ def permissions():
     )
 
 
-# --- DEPARTMENTS MANAGEMENT 
+# --- DEPARTMENTS MANAGEMENT (app.py L7174-L7258) ---
 @app.route("/departments", methods=["GET", "POST"])
 @admin_required
 def departments():
@@ -285,7 +286,7 @@ def departments():
     )
 
 
-# --- JOB ROLES & ASSIGNMENTS 
+# --- JOB ROLES & ASSIGNMENTS (app.py L7265-L7412) ---
 @app.route("/roles", methods=["GET", "POST"])
 @admin_required
 def roles():
@@ -436,7 +437,7 @@ def roles():
     )
 
 
-# --- AUDIT TRAIL 
+# --- AUDIT TRAIL (app.py L8586-L8607) ---
 @app.route("/AuditTrail")
 @app.route("/audit-logs")
 @admin_required

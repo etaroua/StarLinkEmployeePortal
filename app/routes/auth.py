@@ -13,7 +13,7 @@ from app.models.user import employee_error
 from app.services.employee_service import employee_fields, validate_fields
 
 
-# --- HOME / LOGIN / LOGOUT 
+# --- HOME / LOGIN / LOGOUT (app.py L3794-L3898) ---
 @app.route("/")
 def home():
     return redirect(
@@ -121,7 +121,7 @@ def logout():
     return redirect(url_for("login"))
 
 
-# --- SIGNUP 
+# --- SIGNUP (app.py L4005-L4092) ---
 @app.route("/signup", methods=["GET", "POST"])
 def signup():
 
@@ -212,7 +212,7 @@ def signup():
     """, fields=fields)
 
 
-# --- PASSWORD SETTINGS 
+# --- PASSWORD SETTINGS (app.py L8315-L8405) ---
 @app.route("/settings/password", methods=["GET", "POST"])
 @login_required
 def password_settings():
@@ -306,7 +306,7 @@ def password_settings():
     """)
 
 
-# --- SETTINGS ALIAS 
+# --- SETTINGS ALIAS (app.py L8658-L8662) ---
 @app.route("/settings")
 @login_required
 def settings_alias():

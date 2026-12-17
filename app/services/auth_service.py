@@ -8,7 +8,8 @@ from app.core.security import signature
 from app.services.employee_service import profile_required
 from app.services.permission_service import MX_PAGES, MX_PREFIX, mx_real_admin
 
-# --- PENDING EMPLOYEE PROFILE SESSION 
+
+# --- PENDING EMPLOYEE PROFILE SESSION (app.py L34696-L34768) ---
 def slp_pending_session(employee):
 
     session.clear()
@@ -84,7 +85,7 @@ def slp_pending_employee():
     return employee
 
 
-# --- POST-LOGIN DESTINATION 
+# --- POST-LOGIN DESTINATION (app.py L36022-L36038) ---
 def flf_login_destination(user):
 
     # Mandatory temporary-password security.
@@ -104,7 +105,7 @@ def flf_login_destination(user):
     return url_for("profile")
 
 
-# --- ELEVATED ACCOUNT PROTECTION 
+# --- ELEVATED ACCOUNT PROTECTION (app.py L39623-L39680) ---
 def mx_protect_account(uid):
 
     if mx_real_admin():
