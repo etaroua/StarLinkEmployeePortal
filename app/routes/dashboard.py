@@ -4,7 +4,8 @@ from app import app
 from app.core.database import count, rows
 from app.core.decorators import login_required
 from app.core.permissions import admin, allowed
-from app.core.ui import dashboard_tiles, page, prefs
+from app.core.ui import dashboard_tiles, page, prefs, visible_menu
+from datetime import timedelta
 from app.core.utils import now, today
 from app.repositories.attendance_repository import current_attendance
 
@@ -17,7 +18,7 @@ def dashboard_statistics():
         return [
 
             {
-                "label": "Employees",
+                "label": "Total Employees",
                 "value": count("""
                     SELECT COUNT(*) FROM users
                     WHERE role='Employee'
@@ -41,7 +42,7 @@ def dashboard_statistics():
             },
 
             {
-                "label": "Approvals",
+                "label": "Pending Approvals",
                 "value": count("""
                     SELECT COUNT(*) FROM users
                     WHERE status='Pending'
@@ -179,7 +180,7 @@ ATTENDANCE_CARD = """
                     style="
                         width:100%;
                         border-radius:10px;
-                        background:#17191d;
+                        background:#111111;
                     "
                     hidden
                 ></video>
@@ -616,159 +617,403 @@ ATTENDANCE_CARD = """
 """
 
 
-# --- DASHBOARD ROUTE (app.py L5002-L5157) ---
+# --- DASHBOARD ROUTE (Enterprise Monochrome HRMS Layout) ---
+@app.route("/dashboard")
+@login_required
 def dashboard():
 
+    is_admin = admin()
+    today_str = today()
+    horizon_str = (now().date() + timedelta(days=30)).isoformat()
+
+    module_groups = visible_menu()
     tiles = dashboard_tiles()
+    statistics = dashboard_statistics()
 
     news = rows("""
         SELECT * FROM announcements
         ORDER BY id DESC LIMIT 4
     """) if allowed("announcements") else []
 
-    return page("Main Menu", """
+    # Pending Actions (live counts)
+    if is_admin:
+        pending_actions = [
+            {
+                "label": "Employee Registrations",
+                "sub": "Awaiting HR approval",
+                "count": count("SELECT COUNT(*) FROM users WHERE status='Pending'"),
+                "link": url_for("approvals"),
+            },
+            {
+                "label": "Leave & Vacation Requests",
+                "sub": "Pending review",
+                "count": count("SELECT COUNT(*) FROM leaves WHERE status='Pending'"),
+                "link": url_for("module_page", module="leaves"),
+            },
+            {
+                "label": "Employee Record Approvals",
+                "sub": "Pending workflow items",
+                "count": count("SELECT COUNT(*) FROM employee_records WHERE status='Pending'"),
+                "link": url_for("approvals"),
+            },
+            {
+                "label": "Document Reviews",
+                "sub": "Submitted documents awaiting verification",
+                "count": count("SELECT COUNT(*) FROM documents WHERE status='Pending'"),
+                "link": url_for("module_page", module="documents"),
+            },
+            {
+                "label": "Open Support Tickets",
+                "sub": "Unresolved employee tickets",
+                "count": count("SELECT COUNT(*) FROM tickets WHERE status NOT IN ('Resolved','Rejected')"),
+                "link": url_for("ticket_status"),
+            },
+        ]
+    else:
+        pending_actions = []
+        if allowed("leaves"):
+            pending_actions.append({
+                "label": "My Pending Leave Requests",
+                "sub": "Awaiting approval",
+                "count": count("SELECT COUNT(*) FROM leaves WHERE user_id=? AND status='Pending'", (g.user["id"],)),
+                "link": url_for("module_page", module="leaves"),
+            })
+        if allowed("tasks"):
+            pending_actions.append({
+                "label": "My Open Tasks",
+                "sub": "Pending or in progress",
+                "count": count("SELECT COUNT(*) FROM tasks WHERE user_id=? AND status IN ('Pending','In Progress')", (g.user["id"],)),
+                "link": url_for("module_page", module="tasks"),
+            })
+        if allowed("tickets"):
+            pending_actions.append({
+                "label": "My Open Tickets",
+                "sub": "Awaiting resolution",
+                "count": count("SELECT COUNT(*) FROM tickets WHERE user_id=? AND status NOT IN ('Resolved','Rejected')", (g.user["id"],)),
+                "link": url_for("module_page", module="tickets"),
+            })
 
+    # Attendance Overview (Admin workforce snapshot)
+    attendance_overview = None
+    if is_admin:
+        total_staff = count("SELECT COUNT(*) FROM users WHERE role='Employee' AND status='Approved'")
+        present_today = count("""
+            SELECT COUNT(*) FROM attendance a
+            JOIN users u ON u.id=a.user_id
+            WHERE a.attendance_date=? AND u.role='Employee' AND u.status='Approved'
+        """, (today_str,))
+        checked_out = count("""
+            SELECT COUNT(*) FROM attendance a
+            JOIN users u ON u.id=a.user_id
+            WHERE a.attendance_date=? AND a.check_out IS NOT NULL AND a.check_out != ''
+            AND u.role='Employee' AND u.status='Approved'
+        """, (today_str,))
+        active_now = max(0, present_today - checked_out)
+        not_checked_in = max(0, total_staff - present_today)
+        rate = int(round((present_today / total_staff) * 100)) if total_staff else 0
+        attendance_overview = {
+            "total": total_staff,
+            "present": present_today,
+            "active": active_now,
+            "checked_out": checked_out,
+            "absent": not_checked_in,
+            "rate": rate,
+        }
+
+    # Recent Activities (audit_logs)
+    if is_admin:
+        recent_activities = rows("""
+            SELECT a.action, a.created_at, u.name AS actor_name
+            FROM audit_logs a
+            LEFT JOIN users u ON u.id=a.user_id
+            ORDER BY a.id DESC LIMIT 6
+        """)
+    else:
+        recent_activities = rows("""
+            SELECT a.action, a.created_at, u.name AS actor_name
+            FROM audit_logs a
+            LEFT JOIN users u ON u.id=a.user_id
+            WHERE a.user_id=?
+            ORDER BY a.id DESC LIMIT 6
+        """, (g.user["id"],))
+
+    # Upcoming Events (upcoming approved leaves + expiring documents within 30 days)
+    upcoming_events = []
+    if is_admin or allowed("leaves"):
+        if is_admin:
+            leave_rows = rows("""
+                SELECT l.leave_type, l.start_date, l.end_date, u.name AS employee_name
+                FROM leaves l
+                JOIN users u ON u.id=l.user_id
+                WHERE l.status='Approved' AND l.end_date >= ? AND l.start_date <= ?
+                ORDER BY l.start_date ASC LIMIT 4
+            """, (today_str, horizon_str))
+        else:
+            leave_rows = rows("""
+                SELECT l.leave_type, l.start_date, l.end_date, u.name AS employee_name
+                FROM leaves l
+                JOIN users u ON u.id=l.user_id
+                WHERE l.user_id=? AND l.status='Approved' AND l.end_date >= ? AND l.start_date <= ?
+                ORDER BY l.start_date ASC LIMIT 4
+            """, (g.user["id"], today_str, horizon_str))
+        for item in leave_rows:
+            upcoming_events.append({
+                "title": f"{item['employee_name']} — {item['leave_type']}",
+                "detail": f"Approved leave ({item['start_date']} to {item['end_date']})",
+                "date": item["start_date"],
+            })
+
+    if is_admin or allowed("documents"):
+        if is_admin:
+            doc_rows = rows("""
+                SELECT d.category, d.expiry_date, u.name AS employee_name
+                FROM documents d
+                JOIN users u ON u.id=d.user_id
+                WHERE d.expiry_date IS NOT NULL AND d.expiry_date != ''
+                AND d.expiry_date >= ? AND d.expiry_date <= ?
+                ORDER BY d.expiry_date ASC LIMIT 4
+            """, (today_str, horizon_str))
+        else:
+            doc_rows = rows("""
+                SELECT d.category, d.expiry_date, u.name AS employee_name
+                FROM documents d
+                JOIN users u ON u.id=d.user_id
+                WHERE d.user_id=? AND d.expiry_date IS NOT NULL AND d.expiry_date != ''
+                AND d.expiry_date >= ? AND d.expiry_date <= ?
+                ORDER BY d.expiry_date ASC LIMIT 4
+            """, (g.user["id"], today_str, horizon_str))
+        for item in doc_rows:
+            upcoming_events.append({
+                "title": f"{item['category']} Expiry — {item['employee_name']}",
+                "detail": "Document renewal required within 30 days",
+                "date": item["expiry_date"],
+            })
+
+    upcoming_events.sort(key=lambda e: e["date"])
+    upcoming_events = upcoming_events[:6]
+
+    return page("Dashboard", """
+
+    <!-- 1. WELCOME SECTION -->
     <div class="page-heading">
+        <div>
+            <div class="welcome-eyebrow">
+                {{ 'HR Administration Portal' if admin() else 'Employee Self-Service Portal' }}
+            </div>
+            <h1>Welcome, {{ g.user.name }}</h1>
+            <div class="welcome-meta">
+                <span>{{ 'HR Administrator' if admin() else (g.user.designation or 'Employee') }}</span>
+                <span class="welcome-sep">&middot;</span>
+                <span>{{ g.user.department or 'General' }}</span>
+                <span class="welcome-sep">&middot;</span>
+                <span>{{ current_date }}</span>
+            </div>
+        </div>
 
-    <div class="dashboard-welcome">
-
-    <h1>Welcome, {{ g.user.name }}</h1>
-
-    <div class="muted">
-    {{ 'Human Resources & Workforce Control Center'
-    if admin() else 'Your Employee Workspace' }}
+        {% if admin() %}
+        <div class="inline">
+            <a class="btn" href="{{ url_for('add_employee') }}">+ Add Employee</a>
+            <a class="btn btn-light" href="{{ url_for('permissions') }}">Manage Permissions</a>
+        </div>
+        {% endif %}
     </div>
 
-    <p class="muted">{{ current_date }}</p>
+    <!-- 2. STRUCTURED APPLICATION MODULES DIRECTORY (TOP PRIORITY) -->
+    <section class="module-directory-section" style="margin-top:0;margin-bottom:22px">
+        <div class="toolbar">
+            <div>
+                <h2 style="text-transform:uppercase;letter-spacing:0.06em;font-size:13px">Application Modules</h2>
+                <p class="muted" style="margin:2px 0 0">Organized corporate portal directory.</p>
+            </div>
+            <div class="dashboard-search">
+                <input id="dashboardSearch" type="search" placeholder="Search modules..." oninput="filterTiles(this)">
+            </div>
+        </div>
 
-    </div>
+        {% if module_groups %}
+        <div class="module-groups-grid">
+            {% for group in module_groups %}
+            <div class="module-group-card">
+                <div class="module-group-title">{{ group.name }}</div>
+                <div class="module-list">
+                    {% for item in group['items'] %}
+                    <a class="metro-tile" href="{{ item.link }}">
+                        <span class="metro-icon mono">{{ icon(item.icon) }}</span>
+                        <span class="metro-title">{{ item.label }}</span>
+                        <span class="metro-arrow">&rsaquo;</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card empty">
+            <h2>Your account has been approved</h2>
+            <p>HR has not assigned any portal permissions yet. Please contact Human Resources for access.</p>
+        </div>
+        {% endif %}
+    </section>
 
-    {% if admin() %}
 
-    <div class="inline">
-
-    <a class="btn" href="{{ url_for('add_employee') }}">
-    + Add Employee
-    </a>
-
-    <a class="btn btn-purple"
-    href="{{ url_for('permissions') }}">
-    Manage Permissions
-    </a>
-
-    </div>
-
-    {% endif %}
-
-    </div>
-
-    {% if tiles %}
-
-    <div class="dashboard-search">
-    <input id="dashboardSearch"
-    placeholder="Search your workspace..."
-    oninput="filterTiles(this)">
-    </div>
-
-    <div class="metro-grid">
-
-    {% for tile in tiles[:7] %}
-
-    <a class="metro-tile" href="{{ tile.link }}">
-    <div class="metro-icon {{ tile.color }}">
-    {{ icon(tile.icon) }}
-    </div>
-    <div class="metro-title">{{ tile.label }}</div>
-    </a>
-
-    {% endfor %}
-
+    <!-- 3. QUICK STATISTICS KPI CARDS -->
     {% if statistics %}
-
-    <div class="metro-wide">
-
-    <h2>
-    {{ 'Company Overview' if admin() else 'My Workspace' }}
-    </h2>
-
-    <div class="workspace-stats">
-
-    {% for item in statistics %}
-
-    <a class="workspace-stat" href="{{ item.link }}">
-    {{ icon(item.icon) }}
-    <div class="workspace-stat-number">{{ item.value }}</div>
-    <div class="workspace-stat-label">{{ item.label }}</div>
-    </a>
-
-    {% endfor %}
-
+    <div class="kpi-grid">
+        {% for item in statistics %}
+        <a class="kpi-card" href="{{ item.link }}">
+            <div class="kpi-card-top">
+                <span class="kpi-label">{{ item.label }}</span>
+                <span class="kpi-icon-box">{{ icon(item.icon) }}</span>
+            </div>
+            <div class="kpi-value">{{ item.value }}</div>
+            <div class="kpi-sub">View details &rarr;</div>
+        </a>
+        {% endfor %}
     </div>
-
-    </div>
-
     {% endif %}
 
-    {% for tile in tiles[7:] %}
+    <!-- 4. OPERATIONAL OVERVIEW GRID -->
+    <div class="dashboard-grid">
 
-    <a class="metro-tile" href="{{ tile.link }}">
-    <div class="metro-icon {{ tile.color }}">
-    {{ icon(tile.icon) }}
-    </div>
-    <div class="metro-title">{{ tile.label }}</div>
-    </a>
+        <div class="dashboard-stack">
 
-    {% endfor %}
+            <!-- Pending Actions -->
+            <section class="card">
+                <div class="section-header">
+                    <h2>Pending Actions</h2>
+                    {% if admin() %}
+                    <a class="section-link" href="{{ url_for('approvals') }}">Open Approvals &rarr;</a>
+                    {% endif %}
+                </div>
+                {% if pending_actions %}
+                <div class="action-list">
+                    {% for row_item in pending_actions %}
+                    <a class="action-row" href="{{ row_item.link }}">
+                        <div>
+                            <div class="action-row-title">{{ row_item.label }}</div>
+                            <div class="action-row-sub">{{ row_item.sub }}</div>
+                        </div>
+                        <span class="action-count {{ 'nonzero' if row_item.count > 0 else '' }}">
+                            {{ row_item.count }}
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <p class="muted" style="margin:0">No pending actions assigned.</p>
+                {% endif %}
+            </section>
 
-    </div>
+            <!-- Attendance Overview (Admin Workforce Summary) -->
+            {% if attendance_overview is not none %}
+            <section class="card">
+                <div class="section-header">
+                    <h2>Attendance Overview</h2>
+                    <a class="section-link" href="{{ url_for('module_page', module='attendance') }}">Full Log &rarr;</a>
+                </div>
+                <div class="att-overview-grid">
+                    <div class="att-metric">
+                        <div class="att-metric-num">{{ attendance_overview.present }}</div>
+                        <div class="att-metric-label">Present</div>
+                    </div>
+                    <div class="att-metric">
+                        <div class="att-metric-num">{{ attendance_overview.active }}</div>
+                        <div class="att-metric-label">Active Now</div>
+                    </div>
+                    <div class="att-metric">
+                        <div class="att-metric-num">{{ attendance_overview.checked_out }}</div>
+                        <div class="att-metric-label">Checked Out</div>
+                    </div>
+                    <div class="att-metric">
+                        <div class="att-metric-num">{{ attendance_overview.absent }}</div>
+                        <div class="att-metric-label">Not Checked In</div>
+                    </div>
+                </div>
+                <div class="mono-bar-wrap">
+                    <div class="mono-bar-head">
+                        <span>Daily Attendance Rate</span>
+                        <strong>{{ attendance_overview.rate }}% ({{ attendance_overview.present }} / {{ attendance_overview.total }})</strong>
+                    </div>
+                    <div class="mono-bar-track">
+                        <div class="mono-bar-fill" style="width: {{ attendance_overview.rate }}%"></div>
+                    </div>
+                </div>
+            </section>
+            {% endif %}
 
-    {% else %}
+            <!-- Existing Daily Attendance Check-in / Check-out Module -->
+            """ + ATTENDANCE_CARD + """
 
-    <div class="card empty">
-    <h2>Your account has been approved</h2>
-    <p>HR has not assigned any portal permissions yet.</p>
-    <p>Please contact Human Resources for access.</p>
-    </div>
+        </div>
 
-    {% endif %}
+        <div class="dashboard-stack">
 
-    <br><br>
+            <!-- Company Announcements -->
+            {% if allowed('announcements') %}
+            <section class="card">
+                <div class="section-header">
+                    <h2>Company Announcements</h2>
+                    <a class="section-link" href="{{ url_for('communication') }}">View All &rarr;</a>
+                </div>
+                {% for item in news %}
+                <div class="activity">
+                    <strong>{{ item.title }}</strong>
+                    <p class="prewrap">{{ item.message }}</p>
+                    <small>{{ item.created_at }}</small>
+                </div>
+                {% else %}
+                <p class="muted" style="margin:0">No announcements published.</p>
+                {% endfor %}
+            </section>
+            {% endif %}
 
-    <div class="two-columns">
+            <!-- Upcoming Events -->
+            <section class="card">
+                <div class="section-header">
+                    <h2>Upcoming Events</h2>
+                    <span class="muted" style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em">Next 30 Days</span>
+                </div>
+                {% for event in upcoming_events %}
+                <div class="activity">
+                    <strong>{{ event.title }}</strong>
+                    <p>{{ event.detail }}</p>
+                    <small>{{ event.date }}</small>
+                </div>
+                {% else %}
+                <p class="muted" style="margin:0">No upcoming leaves or document renewals in the next 30 days.</p>
+                {% endfor %}
+            </section>
 
-    """ + ATTENDANCE_CARD + """
+            <!-- Recent Activities -->
+            <section class="card">
+                <div class="section-header">
+                    <h2>Recent Activities</h2>
+                    {% if admin() %}
+                    <a class="section-link" href="{{ url_for('audit_trail') }}">Audit Trail &rarr;</a>
+                    {% endif %}
+                </div>
+                {% for log in recent_activities %}
+                <div class="activity">
+                    <strong>{{ log.action }}</strong>
+                    <small>{{ log.actor_name or 'System' }} &middot; {{ log.created_at }}</small>
+                </div>
+                {% else %}
+                <p class="muted" style="margin:0">No recent activity recorded.</p>
+                {% endfor %}
+            </section>
 
-    {% if allowed('announcements') %}
-
-    <div class="card">
-
-    <h2>Company Announcements</h2>
-
-    {% for item in news %}
-
-    <div class="activity">
-    <strong>{{ item.title }}</strong>
-    <p class="prewrap">{{ item.message }}</p>
-    <small class="muted">{{ item.created_at }}</small>
-    </div>
-
-    {% else %}
-    <p class="muted">No announcements yet.</p>
-    {% endfor %}
-
-    <a href="{{ url_for('communication') }}">
-    View all announcements
-    </a>
-
-    </div>
-
-    {% endif %}
+        </div>
 
     </div>
 
     """,
         tiles=tiles,
-        statistics=dashboard_statistics(),
+        module_groups=module_groups,
+        statistics=statistics,
+        pending_actions=pending_actions,
+        attendance_overview=attendance_overview,
+        recent_activities=recent_activities,
+        upcoming_events=upcoming_events,
         current=current_attendance(),
         news=news,
         current_date=now().strftime(prefs()["date_format"])

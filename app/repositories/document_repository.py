@@ -5,11 +5,10 @@ from pathlib import Path
 from config import UPLOADS
 from app.core.database import rows
 from app.core.utils import stamp, today, valid_date
-
 from app.services.document_service import IDENTITY_DOCUMENT_TYPES, required_documents
 
 
-# --- MISSING DOCUMENTS QUERY 
+# --- MISSING DOCUMENTS QUERY (app.py L9158-L9202) ---
 def missing_documents(user):
 
     valid_documents = set()
@@ -111,7 +110,7 @@ def identity_documents(uid):
 
             "expiry_status": "Missing",
 
-            "expiry_color": "#c63245",
+            "expiry_color": "#111111",
 
             "available": False,
 
@@ -161,19 +160,19 @@ def identity_documents(uid):
 
                     result["expiry_status"] = "Expired"
 
-                    result["expiry_color"] = "#c63245"
+                    result["expiry_color"] = "#111111"
 
                 elif remaining <= 30:
 
                     result["expiry_status"] = "Expiring Soon"
 
-                    result["expiry_color"] = "#b7791f"
+                    result["expiry_color"] = "#555555"
 
                 else:
 
                     result["expiry_status"] = "Valid"
 
-                    result["expiry_color"] = "#347c49"
+                    result["expiry_color"] = "#333333"
 
                 result["valid"] = (
 
@@ -198,7 +197,7 @@ def identity_documents(uid):
     return results
 
 
-# --- STORE IDENTITY DOCUMENTS 
+# --- STORE IDENTITY DOCUMENTS (app.py L16904-L16965) ---
 def store_identity_documents(
     connection,
     uid,

@@ -503,11 +503,7 @@ def profile_details():
 
         .profile-setup-heading {
 
-            background: linear-gradient(
-                120deg,
-                #30254f,
-                #51416e
-            );
+            background: #111111;
 
             color: white;
             padding: 30px;
@@ -526,7 +522,7 @@ def profile_details():
 
         .profile-setup-heading p {
 
-            color: #e2dced;
+            color: #E5E5E5;
             margin: 0;
 
         }
@@ -560,7 +556,7 @@ def profile_details():
             display: block;
             margin-bottom: 9px;
             font-weight: 650;
-            color: #17191d;
+            color: #111111;
 
         }
 
@@ -568,7 +564,7 @@ def profile_details():
 
             width: 100%;
             height: 48px;
-            border: 1px solid #d8d8e2;
+            border: 1px solid #D4D4D4;
             border-radius: 7px;
             background: #ffffff;
             padding: 12px 14px;
@@ -577,7 +573,7 @@ def profile_details():
 
         .profile-setup-field input:focus {
 
-            border-color: #7754ac;
+            border-color: #555555;
             outline: none;
 
         }
@@ -591,33 +587,33 @@ def profile_details():
 
         .profile-setup-field input[readonly] {
 
-            background: #f3f1f7;
+            background: #F5F5F5;
             color: #555555;
 
         }
 
         .required-star {
 
-            color: #c63245;
+            color: #555555;
 
         }
 
         .profile-setup-note {
 
-            background: #f3f0f9;
-            border: 1px solid #ded6ed;
+            background: #F5F5F5;
+            border: 1px solid #D4D4D4;
             border-radius: 8px;
             padding: 16px;
-            color: #30254f;
+            color: #2E2E2E;
             margin: 20px 0;
 
         }
 
         .profile-setup-error {
 
-            background: #fff0f0;
-            border: 1px solid #f2c8cd;
-            color: #b42318;
+            background: #F5F5F5;
+            border: 1px solid #D4D4D4;
+            color: #555555;
             border-radius: 7px;
             padding: 12px;
 
@@ -629,7 +625,7 @@ def profile_details():
             justify-content: flex-end;
             flex-wrap: wrap;
             gap: 12px;
-            border-top: 1px solid #e5e5ec;
+            border-top: 1px solid #E5E5E5;
             padding-top: 22px;
             margin-top: 26px;
 
@@ -733,8 +729,8 @@ def profile_details():
 
 .profile-photo-section {
 
-    background: #f8f7fb;
-    border: 1px solid #dedbe7;
+    background: #F5F5F5;
+    border: 1px solid #E5E5E5;
     border-radius: 12px;
     padding: 26px;
     margin-bottom: 28px;
@@ -749,7 +745,7 @@ def profile_details():
     border-radius: 50%;
     object-fit: cover;
     object-position: center;
-    border: 4px solid #ded6ed;
+    border: 4px solid #D4D4D4;
     display: block;
     margin: 0 auto 15px;
 
@@ -760,8 +756,8 @@ def profile_details():
     width: 115px;
     height: 115px;
     border-radius: 50%;
-    background: #e8e3f1;
-    color: #7754ac;
+    background: #E5E5E5;
+    color: #555555;
     display: grid;
     place-items: center;
     font-size: 40px;
@@ -780,7 +776,7 @@ def profile_details():
 
     width: 100%;
     background: white;
-    border: 1px dashed #a99bc5;
+    border: 1px dashed #A3A3A3;
     padding: 13px;
     border-radius: 8px;
 
@@ -789,7 +785,7 @@ def profile_details():
 .profile-photo-upload input::file-selector-button {
 
     border: none;
-    background: #30254f;
+    background: #2E2E2E;
     color: white;
     padding: 10px 14px;
     border-radius: 6px;
@@ -812,14 +808,14 @@ def profile_details():
 
 .profile-photo-required {
 
-    color: #c63245;
+    color: #555555;
     font-weight: 700;
 
 }
 
 .profile-photo-saved {
 
-    color: #347c49;
+    color: #555555;
     font-weight: 650;
 
 }
@@ -1346,11 +1342,7 @@ MANAGED_PROFILE_STYLE = """
 
 .mp-banner {
 
-    background: linear-gradient(
-        120deg,
-        #30254f,
-        #51416e
-    );
+    background: #111111;
 
     color: white;
     padding: 30px;
@@ -1373,7 +1365,7 @@ MANAGED_PROFILE_STYLE = """
 
 .mp-banner p {
 
-    color: #e4ddee;
+    color: #E5E5E5;
     margin: 6px 0;
 
 }
@@ -1385,7 +1377,7 @@ MANAGED_PROFILE_STYLE = """
     object-fit: cover;
     border-radius: 50%;
     display: block;
-    border: 3px solid #ded6ed;
+    border: 3px solid #D4D4D4;
 
 }
 
@@ -1393,8 +1385,8 @@ MANAGED_PROFILE_STYLE = """
 
     width: 110px;
     height: 110px;
-    background: #e9e4f1;
-    color: #30254f;
+    background: #E5E5E5;
+    color: #2E2E2E;
     display: grid;
     place-items: center;
     font-size: 38px;
@@ -1415,8 +1407,8 @@ MANAGED_PROFILE_STYLE = """
 
 .mp-detail {
 
-    background: #f7f6fa;
-    border: 1px solid #dedde7;
+    background: #F5F5F5;
+    border: 1px solid #E5E5E5;
     border-radius: 8px;
     padding: 18px;
     min-width: 0;
@@ -1426,7 +1418,7 @@ MANAGED_PROFILE_STYLE = """
 .mp-detail span {
 
     display: block;
-    color: #667080;
+    color: #555555;
     font-size: 13px;
     margin-bottom: 8px;
 
@@ -1434,7 +1426,7 @@ MANAGED_PROFILE_STYLE = """
 
 .mp-detail strong {
 
-    color: #17191d;
+    color: #111111;
     font-size: 16px;
     overflow-wrap: anywhere;
 
@@ -1455,15 +1447,15 @@ MANAGED_PROFILE_STYLE = """
     width: 100%;
     padding: 13px;
     min-height: 45px;
-    border: 1px solid #d8d8e2;
+    border: 1px solid #D4D4D4;
     border-radius: 7px;
 
 }
 
 .mp-photo-box {
 
-    background: #f8f7fb;
-    border: 1px solid #dedbe7;
+    background: #F5F5F5;
+    border: 1px solid #E5E5E5;
     border-radius: 10px;
     padding: 24px;
     margin-bottom: 25px;
@@ -1491,7 +1483,7 @@ MANAGED_PROFILE_STYLE = """
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: 10px;
-    border-top: 1px solid #e1e1e8;
+    border-top: 1px solid #E5E5E5;
     margin-top: 25px;
     padding-top: 20px;
 
@@ -1499,9 +1491,9 @@ MANAGED_PROFILE_STYLE = """
 
 .mp-error {
 
-    background: #fff0f0;
-    color: #b42318;
-    border: 1px solid #efc7cc;
+    background: #F5F5F5;
+    color: #555555;
+    border: 1px solid #D4D4D4;
     padding: 12px;
     border-radius: 7px;
 
@@ -1517,8 +1509,8 @@ MANAGED_PROFILE_STYLE = """
 
 .mp-table th {
 
-    background: #f3f1f7;
-    color: #30254f;
+    background: #F5F5F5;
+    color: #2E2E2E;
 
 }
 
@@ -2476,7 +2468,7 @@ def managed_profile_editor(uid=None):
 
                                 {% if mandatory %}
 
-                                    <span style="color:#c63245">
+                                    <span style="color:#555555">
 
                                         *
 
@@ -2619,7 +2611,7 @@ def managed_profile_editor(uid=None):
 
                             readonly
 
-                            style="background:#f3f1f7"
+                            style="background:#F5F5F5"
 
                         >
 
@@ -2774,7 +2766,7 @@ def managed_profile_editor(uid=None):
 
                         </span>
 
-                        <span style="color:#c63245">*</span>
+                        <span style="color:#555555">*</span>
 
                     </td>
 

@@ -484,8 +484,33 @@ from app.services.approval_service import (
     sl_required_reviewers,
 )
 from app.services.attendance_service import fh_attendance_hours
-from app.services.employee_service import sen_can_choose
+from app.services.employee_service import profile_required, sen_can_choose
 from app.services.notification_service import nt3_description
+
+
+# Header profile photo helper (app.py L13951-L13976)
+def header_photo_available():
+
+    if not g.user:
+        return False
+
+    if g.user["must_change_password"]:
+        return False
+
+    if profile_required(g.user):
+        return False
+
+    photograph = _database.row(
+        """
+        SELECT user_id
+        FROM profile_photos
+        WHERE user_id=?
+        """,
+        (g.user["id"],)
+    )
+
+    return photograph is not None
+
 
 app.jinja_env.globals.update(
     csrf=_security.csrf,
@@ -506,6 +531,7 @@ app.jinja_env.globals.update(
     sen_can_choose=sen_can_choose,
     sen_employee_list=sen_employee_list,
     nt3_description=nt3_description,
+    header_photo_available=header_photo_available,
 )
 
 # 8. Initialize database schema & seed HR Admin account (app.py L73882-L73883)

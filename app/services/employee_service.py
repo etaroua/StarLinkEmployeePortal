@@ -8,7 +8,7 @@ from app.core.permissions import allowed, require
 from app.core.security import field
 from app.core.utils import valid_date
 
-
+from app.core.modules import F
 # --- DEPARTMENTS, EMPLOYEE FIELDS & VALIDATION
 def department_names():
 

@@ -25,7 +25,8 @@ def valid_date(value):
         return False
 
 
-# --- STAR LINK UAE TIME FIX 
+# --- STAR LINK UAE TIME FIX 20032003
+
 def now():
 
     return datetime.now(SL_UAE_TIMEZONE)
