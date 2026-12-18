@@ -1,6 +1,6 @@
 from flask import g, render_template_string, url_for
 
-from config import LOGO
+from config import LOGO, WEBSITE_LOGO
 from app.core.database import row
 from app.core.modules import MODULES
 from app.core.permissions import admin, allowed
@@ -573,12 +573,30 @@ small, .muted { color: var(--text-secondary); font-size: 12.5px; }
     width: auto;
     max-width: 150px;
     object-fit: contain;
-    filter: grayscale(100%) contrast(1.2);
 }
-.sidebar-brand .company-logo,
-.auth-banner .company-logo,
+.sidebar-brand .company-logo {
+    height: 30px;
+    max-width: 44px;
+    background: #FFFFFF;
+    border-radius: var(--radius-sm);
+    padding: 4px;
+    flex-shrink: 0;
+}
+.header .company-logo {
+    height: 28px;
+    max-width: 40px;
+}
 body.dark .header .company-logo {
-    filter: grayscale(100%) brightness(0) invert(1);
+    background: #FFFFFF;
+    border-radius: var(--radius-sm);
+    padding: 3px;
+}
+.auth-wide-logo {
+    display: block;
+    height: 72px;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
 }
 .brand-fallback {
     font-size: 13px;
@@ -787,20 +805,6 @@ body.dark .sl-theme-switch .sl-sun { display: block; }
     border-bottom: 1px solid var(--nav-border);
 }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
-.sidebar-monogram {
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    border: 1px solid #FFFFFF;
-    border-radius: var(--radius-sm);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    color: #FFFFFF;
-}
 .sidebar-wordmark { display: flex; flex-direction: column; line-height: 1.15; white-space: nowrap; }
 .sidebar-wordmark strong { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; color: #FFFFFF; }
 .sidebar-wordmark small { font-size: 9.5px; letter-spacing: 0.08em; color: var(--nav-muted); text-transform: uppercase; }
@@ -1386,6 +1390,7 @@ tbody tr:hover { background: var(--surface-subtle); }
 .auth-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); min-height: 100vh; background: var(--bg); }
 .auth-banner { background: #111111; color: #FFFFFF; padding: 56px 64px; display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid #262626; }
 .auth-banner-brand .company-logo { height: 36px; max-width: 220px; }
+.auth-banner-brand .auth-wide-logo { height: 74px; max-width: 480px; }
 .auth-banner-body { max-width: 460px; }
 .auth-banner-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: #A3A3A3; margin-bottom: 14px; }
 .auth-banner h1 { color: #FFFFFF; font-size: 38px; font-weight: 700; line-height: 1.15; letter-spacing: -0.025em; margin-bottom: 16px; }
@@ -1456,6 +1461,14 @@ LAYOUT = """
 <img class="company-logo" src="{{ logo }}" alt="STAR LINK">
 {% else %}
 <span class="brand-fallback">STAR LINK</span>
+{% endif %}
+{% endmacro %}
+
+{% macro website_brand() %}
+{% if website_logo %}
+<img class="auth-wide-logo" src="{{ website_logo }}" alt="STAR LINK">
+{% else %}
+{{ brand() }}
 {% endif %}
 {% endmacro %}
 
@@ -1591,8 +1604,8 @@ data-action data-supported="1"
 <aside class="sidebar" id="sidebar">
 
 <div class="sidebar-top">
-<a class="sidebar-brand" href="{{ url_for('dashboard') }}" style="text-decoration:none">
-<span class="sidebar-monogram">SL</span>
+<a class="sidebar-brand" href="{{ url_for('dashboard') }}" style="text-decoration:none" title="Dashboard" aria-label="Go to Dashboard">
+{% if logo %}<img class="company-logo sidebar-logo" src="{{ logo }}" alt="STAR LINK">{% endif %}
 <span class="sidebar-wordmark">
 <strong>STAR LINK</strong>
 <small>Enterprise HRMS</small>
@@ -1671,7 +1684,7 @@ aria-label="Toggle navigation" title="Toggle navigation">
 </svg>
 </button>
 
-<a class="header-brand" href="{{ url_for('dashboard') }}">
+<a class="header-brand" href="{{ url_for('dashboard') }}" title="Dashboard" aria-label="Go to Dashboard">
 {{ brand() }}
 <span class="header-app-meta">
 <span class="header-app-name">STAR LINK</span>
@@ -1812,7 +1825,7 @@ aria-label="Notifications" title="Notifications">
 <section class="auth-banner">
 
 <div class="auth-banner-brand">
-{{ brand() }}
+{{ website_brand() }}
 </div>
 
 <div class="auth-banner-body">
@@ -2098,6 +2111,7 @@ def page(title, content, **context):
         template,
         title=title,
         logo=LOGO,
+        website_logo=WEBSITE_LOGO,
         icons=ICONS,
         menu=visible_menu(),
         preference=prefs(),

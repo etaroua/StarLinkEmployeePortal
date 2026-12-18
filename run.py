@@ -1,6 +1,6 @@
 import sys
 
-from config import ADMIN_EMAIL, DATABASE, LOGO_FILE
+from config import ADMIN_EMAIL, DATABASE, LOGO_FILE, WEBSITE_LOGO_FILE
 from app import app, reset_admin_password
 
 
@@ -35,6 +35,11 @@ if __name__ == "__main__":
         print("STAR LINK Logo: Loaded Successfully")
     else:
         print("Logo missing: star_link_logo.png")
+
+    if WEBSITE_LOGO_FILE.exists():
+        print("STAR LINK Website Logo: Loaded Successfully")
+    else:
+        print("Website Logo missing: starlink-logo.png")
 
     print("=" * 65)
     print()
