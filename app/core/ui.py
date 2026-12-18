@@ -1829,11 +1829,10 @@ aria-label="Notifications" title="Notifications">
 </div>
 
 <div class="auth-banner-body">
-<div class="auth-banner-eyebrow">Enterprise HRMS</div>
-<h1>Human Resources &amp;<br>Workforce Administration</h1>
+<div class="auth-banner-eyebrow">STAR LINK</div>
+<h1>People &amp; Work,<br>Connected</h1>
 <p>
-A centralized enterprise platform for employee records, attendance tracking,
-leave administration, approvals, documents, compliance, and reporting.
+Manage teams, time, leave, and approvals from one place.
 </p>
 </div>
 
