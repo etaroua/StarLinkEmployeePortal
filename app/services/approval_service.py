@@ -1186,3 +1186,46 @@ def sl_insert_request(module, table, data):
         table,
         data
     )
+
+
+# --- OPTIONAL APPROVAL STAGES POLICY (app.py L22433-L22452) ---
+def sl_optional_stages(uid):
+
+    if not uid:
+        return False
+
+    policy = row("""
+        SELECT allow_optional
+        FROM sl_approval_policy
+        WHERE user_id=?
+    """, (uid,))
+
+    return bool(
+        policy and policy["allow_optional"]
+    )
+
+
+# --- ALL APPROVAL PEOPLE FOR TEAM PICKER (app.py L26026-L26062) ---
+def sl_all_approval_people():
+
+    if not g.user:
+        return []
+
+    return rows("""
+        SELECT
+            id,
+            name,
+            COALESCE(
+                NULLIF(department,''),
+                'General'
+            ) AS department,
+            COALESCE(
+                NULLIF(designation,''),
+                'Employee'
+            ) AS designation
+        FROM users
+        WHERE status='Approved'
+        AND role='Employee'
+        AND id!=?
+        ORDER BY department,name
+    """, (g.user["id"],))

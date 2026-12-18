@@ -77,6 +77,7 @@ from app.routes import (
     tasks,
     tickets,
     timeline,
+    work_completion,
     workflows,
 )
 
@@ -479,9 +480,17 @@ from app.services.approval_service import (
     SL_APPROVAL_MODULES,
     WORKFLOW_MODULES,
     approval_stage,
+    sl_all_approval_people,
     sl_default_chain,
     sl_form_approvers,
+    sl_optional_stages,
     sl_required_reviewers,
+)
+from app.services.work_completion import (
+    sl_wc_can_change,
+    sl_wc_created,
+    sl_wc_format,
+    sl_wc_load,
 )
 from app.services.attendance_service import fh_attendance_hours
 from app.services.employee_service import profile_required, sen_can_choose
@@ -532,6 +541,12 @@ app.jinja_env.globals.update(
     sen_employee_list=sen_employee_list,
     nt3_description=nt3_description,
     header_photo_available=header_photo_available,
+    sl_all_approval_people=sl_all_approval_people,
+    sl_optional_stages=sl_optional_stages,
+    sl_wc_format=sl_wc_format,
+    sl_wc_created=sl_wc_created,
+    sl_wc_load=sl_wc_load,
+    sl_wc_can_change=sl_wc_can_change,
 )
 
 # 8. Initialize database schema & seed HR Admin account (app.py L73882-L73883)
