@@ -98,15 +98,17 @@ def save_permissions(uid, connection=None):
 
         supported = supported_actions(module)
 
-        view = request.form.get(module + "_view") == "1"
+        # The permission_matrix form names its controls with the action first:
+        # view_<module>, create_<module>, edit_<module>, delete_<module>.
+        # Keep the parser aligned with those names or every save silently
+        # persists the employee with no access.
+        view = request.form.get("view_" + module) == "1"
 
         flags = [
             int(
                 view
                 and action in supported
-                and request.form.get(
-                    module + "_" + action
-                ) == "1"
+                and request.form.get(action + "_" + module) == "1"
             )
             for action in ["create", "edit", "delete"]
         ]

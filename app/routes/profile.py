@@ -462,219 +462,54 @@ def first_onboarding():
     )
 
     return page("Employee Onboarding", """
+    <style>
+      .onboarding{max-width:980px;margin:0 auto;padding-bottom:30px}.onboarding-hero{padding:28px 30px;margin:8px 0 20px;border-radius:16px;background:linear-gradient(125deg,#171717,#343434);color:#fff}.onboarding-hero h1{font-size:28px;color:#fff;margin:0 0 8px}.onboarding-hero p{margin:0;color:#dedede;max-width:680px}.onboarding-kicker{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:#c9c9c9;margin-bottom:9px;font-weight:700}.onboarding-progress{padding:20px 22px;margin-bottom:18px;border:1px solid #e5e5e5;border-radius:13px;background:#fff}.onboarding-progress-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.onboarding-progress-top h2{font-size:15px;margin:0}.onboarding-percent{font-size:13px;font-weight:700}.onboarding-track{height:9px;background:#eee;border-radius:99px;overflow:hidden}.onboarding-fill{height:100%;background:#202020;border-radius:99px;transition:width .2s}.onboarding-steps{display:grid;gap:14px}.onboarding-step{padding:22px;border:1px solid #e5e5e5;border-radius:13px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.03)}.onboarding-step-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.onboarding-step-head h2{font-size:16px;margin:0}.onboarding-step p{margin:8px 0;color:#707070}.onboarding-photo{display:flex;align-items:center;gap:16px;margin-bottom:14px}.onboarding-photo img{width:76px;height:76px;object-fit:cover;border-radius:12px;border:1px solid #e5e5e5}.onboarding-upload{display:block;width:100%;padding:12px;border:1px dashed #c9c9c9;border-radius:8px;background:#fafafa}.onboarding-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.onboarding-form-grid label,.onboarding-step form>label{display:block;font-size:13px;font-weight:650;margin:0 0 7px}.onboarding-form-grid input,.onboarding-step input[type=file]{width:100%;min-height:42px}.onboarding-step input[type=file]{padding:8px;background:#fafafa;border:1px solid #ddd;border-radius:7px}.onboarding-submit{margin-top:14px}.onboarding-footer{padding:20px 22px;margin-top:16px;border:1px solid #e5e5e5;border-radius:13px;background:#fff}.onboarding-note{padding:13px 15px;margin-bottom:16px;border-radius:8px;background:#f5f5f5;color:#555;font-size:13px}.onboarding-finish{width:auto;min-width:280px}.onboarding-finish:disabled{cursor:not-allowed}@media(max-width:680px){.onboarding{padding:0 2px 24px}.onboarding-hero{padding:22px}.onboarding-form-grid{grid-template-columns:1fr}.onboarding-step{padding:17px}.onboarding-progress{padding:17px}.onboarding-finish{width:100%;min-width:0}}
+    </style>
+    <main class="onboarding">
+      <header class="onboarding-hero">
+        <div class="onboarding-kicker">Employee onboarding</div>
+        <h1>Welcome to STAR LINK</h1>
+        <p>Complete your employee profile and required documents to unlock your workspace. Your submissions are sent privately to HR for verification.</p>
+      </header>
 
-    <div class="page-heading">
+      <section class="onboarding-progress" aria-label="Onboarding progress">
+        <div class="onboarding-progress-top"><h2>Your onboarding progress</h2><span class="onboarding-percent">{{ completed }} of {{ total }} steps · {{ progress }}%</span></div>
+        <div class="onboarding-track"><div class="onboarding-fill" style="width:{{ progress }}%"></div></div>
+      </section>
 
-        <div>
+      <div class="onboarding-steps">
+        <section class="onboarding-step">
+          <div class="onboarding-step-head"><h2>1. Profile photograph</h2>{% if photo_exists %}{{ badge('Submitted') }}{% else %}{{ badge('Pending') }}{% endif %}</div>
+          {% if photo_exists %}<div class="onboarding-photo"><img src="{{ url_for('profile_picture',uid=g.user.id) }}" alt="Your submitted profile photograph"><span class="muted">Photograph submitted</span></div>{% endif %}
+          <form method="post" enctype="multipart/form-data">
+            {{ token() }}<input type="hidden" name="action" value="photo">
+            <label for="onboarding-photo">{% if photo_exists %}Replace your profile photograph{% else %}Upload your profile photograph{% endif %}</label>
+            <input id="onboarding-photo" class="onboarding-upload" type="file" name="photo" accept="image/jpeg,image/png" required>
+            <p>JPG or PNG · Maximum 5 MB</p>
+            <button class="btn btn-purple onboarding-submit">Save photograph</button>
+          </form>
+        </section>
 
-            <h1>Welcome to STAR LINK</h1>
-
-            <p class="muted">
-
-                Complete your employee profile and
-                mandatory documents before accessing
-                your workspace.
-
-            </p>
-
-        </div>
-
-    </div>
-
-    <div class="card">
-
-        <h2>Onboarding Progress</h2>
-
-        <strong>{{ completed }} of {{ total }} completed</strong>
-
-        <div class="workflow-progress-track">
-
-            <div
-                class="workflow-progress-fill"
-                style="width:{{ progress }}%"
-            ></div>
-
-        </div>
-
-        <p>{{ progress }}% completed</p>
-
-    </div>
-
-    <div class="workflow-document">
-
-        <h2>1. Profile Photograph</h2>
-
-        {% if photo_exists %}
-
-            <img
-                src="{{ url_for('profile_picture',uid=g.user.id) }}"
-                style="width:100px;height:100px;object-fit:cover;border-radius:10px"
-                alt="Your profile photograph"
-            >
-
-            <p class="green">Photograph submitted</p>
-
-        {% endif %}
-
-        <form method="post" enctype="multipart/form-data">
-
-            {{ token() }}
-
-            <input
-                type="hidden"
-                name="action"
-                value="photo"
-            >
-
-            <label>Upload your profile photograph</label>
-
-            <input
-                type="file"
-                name="photo"
-                accept="image/jpeg,image/png"
-                required
-            >
-
-            <p class="muted">
-
-                JPG or PNG, maximum 5 MB.
-
-            </p>
-
-            <button class="btn btn-purple">
-
-                Save Photograph
-
-            </button>
-
-        </form>
-
-    </div>
-
-    {% for category in required %}
-
-        <div class="workflow-document">
-
-            <div class="workflow-request-header">
-
-                <h2>{{ loop.index + 1 }}. {{ category }}</h2>
-
-                {% if category in missing %}
-
-                    {{ badge('Pending') }}
-
-                {% else %}
-
-                    {{ badge('Submitted') }}
-
-                {% endif %}
-
+        {% for category in required %}
+        <section class="onboarding-step">
+          <div class="onboarding-step-head"><h2>{{ loop.index + 1 }}. {{ category }}</h2>{% if category in missing %}{{ badge('Pending') }}{% else %}{{ badge('Submitted') }}{% endif %}</div>
+          <form method="post" enctype="multipart/form-data">
+            {{ token() }}<input type="hidden" name="action" value="document"><input type="hidden" name="category" value="{{ category }}">
+            <div class="onboarding-form-grid">
+              <div><label for="file-{{ loop.index }}">Upload document <span class="red">*</span></label><input id="file-{{ loop.index }}" type="file" name="document" accept=".pdf,.jpg,.jpeg,.png" required><p>PDF, JPG or PNG · Maximum 8 MB</p></div>
+              <div><label for="expiry-{{ loop.index }}">Expiry date <span class="red">*</span></label><input id="expiry-{{ loop.index }}" type="date" name="expiry" min="{{ today }}" required></div>
             </div>
+            <button class="btn onboarding-submit">Submit {{ category }}</button>
+          </form>
+        </section>
+        {% endfor %}
+      </div>
 
-            <form
-                method="post"
-                enctype="multipart/form-data"
-            >
-
-                {{ token() }}
-
-                <input
-                    type="hidden"
-                    name="action"
-                    value="document"
-                >
-
-                <input
-                    type="hidden"
-                    name="category"
-                    value="{{ category }}"
-                >
-
-                <div class="form-grid">
-
-                    <div>
-
-                        <label>Upload Document *</label>
-
-                        <input
-                            type="file"
-                            name="document"
-                            accept=".pdf,.jpg,.jpeg,.png"
-                            required
-                        >
-
-                        <p class="muted">
-
-                            PDF, JPG or PNG. Maximum 8 MB.
-
-                        </p>
-
-                    </div>
-
-                    <div>
-
-                        <label>Expiry Date *</label>
-
-                        <input
-                            type="date"
-                            name="expiry"
-                            min="{{ today }}"
-                            required
-                        >
-
-                    </div>
-
-                </div>
-
-                <br>
-
-                <button class="btn">
-
-                    Submit Document
-
-                </button>
-
-            </form>
-
-        </div>
-
-    {% endfor %}
-
-    <div class="card">
-
-        <div class="workflow-note">
-
-            Your documents are submitted privately
-            for HR verification.
-
-        </div>
-
-        <form method="post">
-
-            {{ token() }}
-
-            <input
-                type="hidden"
-                name="action"
-                value="finish"
-            >
-
-            <button
-                class="btn btn-purple btn-block"
-                {% if missing or not photo_exists %}
-                    disabled
-                    style="opacity:.5"
-                {% endif %}
-            >
-
-                Complete Onboarding and Open Profile
-
-            </button>
-
-        </form>
-
-    </div>
-
+      <section class="onboarding-footer">
+        <div class="onboarding-note">Your documents are submitted privately for HR verification.</div>
+        <form method="post">{{ token() }}<input type="hidden" name="action" value="finish"><button class="btn btn-purple onboarding-finish" {% if missing or not photo_exists %}disabled style="opacity:.55"{% endif %}>Complete onboarding and open profile</button></form>
+      </section>
+    </main>
     """,
 
         required=required,
