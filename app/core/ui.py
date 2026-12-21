@@ -258,7 +258,6 @@ GROUPS = [
         ("Onboarding", "module_page", "onboarding", False),
         ("Approvals", "approvals", "", True),
         ("Approval History", "approval_history", "", True),
-        ("Approved Requests", "approved", "", True),
     ], False),
 
     ("Documents & Contracts", [
@@ -275,9 +274,7 @@ GROUPS = [
     ("Tickets & Support", [
         ("Create Ticket", "create_ticket", "tickets", False),
         ("All Tickets", "module_page", "tickets", False),
-        ("Ticket Status", "ticket_status", "tickets", False),
         ("Internal Support", "module_page", "support", False),
-        ("Ticket Approvals", "ticket_approvals", "", True),
     ], False),
 
     ("Training & Development", [
@@ -414,39 +411,12 @@ def visible_menu():
 
 
 def dashboard_tiles():
+    """Return no module shortcuts on the dashboard.
 
-    tiles = []
-    seen = set()
-
-    for group in visible_menu():
-
-        for item in group["items"]:
-
-            if item["link"] not in seen:
-
-                if item["label"] != "Change Password":
-                    tiles.append(item)
-
-                seen.add(item["link"])
-
-    order = [
-        "My Tasks", "Attendance", "Communication",
-        "Ticket Status", "Workforce Management",
-        "Performance", "Documents", "Trainings",
-        "Internal Support", "Add Employee",
-        "Employee Permissions", "Timesheets",
-        "Vacations", "HR Analytics", "Assets",
-        "Transportation"
-    ]
-
-    tiles.sort(
-        key=lambda item: (
-            order.index(item["label"])
-            if item["label"] in order else 100
-        )
-    )
-
-    return tiles
+    Navigation remains available in the sidebar; duplicating every menu item
+    as a dashboard tile is unnecessary.
+    """
+    return []
 
 
 def prefs():
@@ -1631,7 +1601,7 @@ href="{{ url_for('dashboard') }}" title="Dashboard">
 {% for group in menu %}
 {% set group_ns = namespace(has_active=false) %}
 {% for it in group['items'] %}
-{% if request.path == it.link %}
+{% if request.path == it.link or (it.label == 'Create Ticket' and request.endpoint == 'module_page' and request.args.get('new') == '1') %}
 {% set group_ns.has_active = true %}
 {% endif %}
 {% endfor %}
@@ -1640,7 +1610,7 @@ href="{{ url_for('dashboard') }}" title="Dashboard">
 <summary>{{ group.name }}</summary>
 
 {% for item in group['items'] %}
-<a class="nav-link {{ 'active' if request.path == item.link else '' }}"
+<a class="nav-link {{ 'active' if ((request.path == item.link and not (item.label == 'All Tickets' and request.args.get('new') == '1')) or (item.label == 'Create Ticket' and request.endpoint == 'module_page' and request.args.get('new') == '1')) else '' }}"
 href="{{ item.link }}" title="{{ item.label }}">
 {{ icon(item.icon) }}
 <span class="nav-link-text">{{ item.label }}</span>

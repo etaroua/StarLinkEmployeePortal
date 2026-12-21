@@ -60,77 +60,13 @@ def analytics():
     ]
 
     return page("HR Analytics", """
-
-    <h1>HR Analytics Dashboard</h1>
-
-    <p class="muted">Live company statistics.</p>
-
-    <div class="stat-grid">
-
-    {% for label,value in statistics %}
-
-    <div class="stat">
-    {{ label }}
-    <div class="stat-number">{{ value }}</div>
-    </div>
-
-    {% endfor %}
-
-    </div>
-
-    <div class="two-columns">
-
-    <div class="card">
-
-    <h2>Employees by Department</h2>
-
-    {% for item in departments_data %}
-
-    <div class="activity">
-
-    <strong>{{ item.department }}</strong>
-
-    <p>{{ item.total }} employees</p>
-
-    <div class="progress">
-    <div style="width:{{ item.total/employees*100 if employees else 0 }}%">
-    </div>
-    </div>
-
-    </div>
-
-    {% else %}
-
-    <p>No employees registered.</p>
-
-    {% endfor %}
-
-    </div>
-
-    <div class="card">
-
-    <h2>Task Completion</h2>
-
-    <div class="stat-number">{{ completion }}%</div>
-
-    <p>{{ task_completed }} of {{ task_total }} tasks completed.</p>
-
-    <div class="progress">
-    <div style="width:{{ completion }}%"></div>
-    </div>
-
-    </div>
-
-    </div>
-
-    """,
-        employees=employees,
-        statistics=statistics,
-        departments_data=departments_data,
-        completion=completion,
-        task_total=task_total,
-        task_completed=task_completed
-    )
+    <style>
+      .analytics{max-width:1200px;margin:0 auto}.analytics-head{margin:8px 0 22px}.analytics-head h1{font-size:28px;margin:0 0 6px}.analytics-head p{margin:0;color:#667085}.analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.analytics-kpi,.analytics-panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 2px 8px #10182808}.analytics-kpi{padding:20px}.analytics-kpi label{font-size:13px;color:#667085}.analytics-kpi strong{display:block;font-size:30px;margin-top:8px}.analytics-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.analytics-panel{padding:22px}.analytics-panel h2{font-size:16px;margin:0 0 16px}.analytics-dept{padding:12px 0;border-bottom:1px solid #e5e7eb}.analytics-dept:last-child{border:0}.analytics-dept-head{display:flex;justify-content:space-between;margin-bottom:8px}.analytics-track{height:8px;background:#eef0f3;border-radius:99px;overflow:hidden}.analytics-fill{height:100%;background:#493669;border-radius:99px}.analytics-big{font-size:34px;font-weight:750;margin:8px 0}.analytics-note{color:#667085}@media(max-width:760px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-panels{grid-template-columns:1fr}}
+    </style><main class="analytics"><header class="analytics-head"><h1>HR Analytics Dashboard</h1><p>Live company statistics.</p></header>
+      <section class="analytics-kpis">{% for label,value in statistics %}<article class="analytics-kpi"><label>{{ label }}</label><strong>{{ value }}</strong></article>{% endfor %}</section>
+      <section class="analytics-panels"><article class="analytics-panel"><h2>Employees by Department</h2>{% for item in departments_data %}<div class="analytics-dept"><div class="analytics-dept-head"><strong>{{ item.department or 'Unassigned' }}</strong><span>{{ item.total }}</span></div><div class="analytics-track"><div class="analytics-fill" style="width:{{ item.total/employees*100 if employees else 0 }}%"></div></div></div>{% else %}<p class="analytics-note">No employees registered.</p>{% endfor %}</article>
+      <article class="analytics-panel"><h2>Task Completion</h2><div class="analytics-big">{{ completion }}%</div><p class="analytics-note">{{ task_completed }} of {{ task_total }} tasks completed.</p><div class="analytics-track"><div class="analytics-fill" style="width:{{ completion }}%"></div></div></article></section></main>
+    """, employees=employees, statistics=statistics, departments_data=departments_data, completion=completion, task_total=task_total, task_completed=task_completed)
 
 
 # --- PERFORMANCE DATA & SCORES 
@@ -384,34 +320,9 @@ for module in [
 def reports():
 
     return page("Reports", """
-
-    <h1>Company Reports</h1>
-
-    <p class="muted">
-    Download company reports compatible with Microsoft Excel.
-    </p>
-
-    <div class="metro-grid">
-
-    {% for key,config in reports_data.items() %}
-
-    <a class="metro-tile"
-    href="{{ url_for('download_report',report_type=key) }}">
-
-    <div class="metro-icon teal">
-    {{ icon('file') }}
-    </div>
-
-    <div class="metro-title">{{ config[0] }}</div>
-
-    <span class="muted">Download CSV</span>
-
-    </a>
-
-    {% endfor %}
-
-    </div>
-
+    <style>
+      .reports{max-width:1200px;margin:0 auto}.reports-head{margin:8px 0 22px}.reports-head h1{font-size:28px;margin:0 0 6px}.reports-head p{margin:0;color:#667085}.reports-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.report-card{display:flex;align-items:center;gap:13px;min-height:82px;padding:16px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;color:#111;text-decoration:none;box-shadow:0 2px 8px #10182808;transition:.15s}.report-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px #10182812;text-decoration:none;border-color:#cbd5e1}.report-icon{width:42px;height:42px;display:grid;place-items:center;background:#f1eff7;color:#493669;border-radius:11px;flex:none}.report-icon svg{width:20px;height:20px}.report-copy{flex:1}.report-copy strong,.report-copy small{display:block}.report-copy small{margin-top:5px;color:#667085}.report-arrow{font-size:18px;color:#667085}
+    </style><main class="reports"><header class="reports-head"><h1>Company Reports</h1><p>Download company reports compatible with Microsoft Excel.</p></header><section class="reports-grid">{% for key,config in reports_data.items() %}<a class="report-card" href="{{ url_for('download_report',report_type=key) }}"><span class="report-icon">{{ icon('file') }}</span><span class="report-copy"><strong>{{ config[0] }}</strong><small>Download CSV</small></span><span class="report-arrow">↓</span></a>{% endfor %}</section></main>
     """, reports_data=REPORTS)
 
 

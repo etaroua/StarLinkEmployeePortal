@@ -349,14 +349,14 @@ def workforce():
 
     </div>
 
-    <div class="stat-grid">
+    <div class="workforce-stat-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin:20px 0">
 
     {% for label,value in statistics %}
 
-    <div class="stat">
-    {{ label }}
-    <div class="stat-number">{{ value }}</div>
-    </div>
+    <article class="workforce-stat-card" style="min-width:0;padding:20px;background:var(--surface,#fff);border:1px solid var(--border,#e5e5e5);border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.04)">
+      <div style="font-size:13px;font-weight:600;color:var(--text-secondary,#666);letter-spacing:.02em">{{ label }}</div>
+      <div style="font-size:30px;line-height:1.2;font-weight:700;color:var(--text,#111);margin-top:8px;font-variant-numeric:tabular-nums">{{ value }}</div>
+    </article>
 
     {% endfor %}
 
@@ -370,8 +370,19 @@ def workforce():
     </div>
 
     <div class="table-wrap">
+    <style>
+      .workforce-directory-table th,.workforce-directory-table td{vertical-align:middle!important}
+      .workforce-directory-table tbody tr:hover{background:#fafafa}
+      .workforce-directory-table td:last-child{padding-top:12px!important;padding-bottom:12px!important}
+      .workforce-directory-table td:last-child .btn{border-radius:6px}
+      .workforce-directory-table td:first-child a:hover{text-decoration:underline!important;color:#493669!important}
+      @media(max-width:900px){.workforce-directory-table{min-width:1100px}}
+    </style>
 
-    <table>
+    <table class="workforce-directory-table" style="width:100%;min-width:900px;table-layout:fixed;border-collapse:separate;border-spacing:0">
+    <colgroup>
+      <col style="width:25%"><col style="width:13%"><col style="width:15%"><col style="width:15%"><col style="width:16%"><col style="width:16%">
+    </colgroup>
 
     <thead>
     <tr>
@@ -381,7 +392,6 @@ def workforce():
     <th>Designation</th>
     <th>Joining Date</th>
     <th>Status</th>
-    <th>HR Controls</th>
     </tr>
     </thead>
 
@@ -391,9 +401,11 @@ def workforce():
 
     <tr>
 
-    <td>
-    <strong>{{ employee.name }}</strong>
-    <div class="muted">{{ employee.email }}</div>
+    <td style="vertical-align:middle">
+      <a href="{{ url_for('employee_edit',user_id=employee.id) }}" style="display:inline-block;color:var(--text,#111);font-weight:700;text-decoration:none;border-radius:3px">
+        {{ employee.name }}
+      </a>
+      <div class="muted" style="margin-top:3px;font-size:12px;overflow-wrap:anywhere">{{ employee.email }}</div>
     </td>
 
     <td>{{ employee.employee_code }}</td>
@@ -402,58 +414,14 @@ def workforce():
     <td>{{ employee.joining_date or '—' }}</td>
     <td>{{ badge(employee.status) }}</td>
 
-    <td>
 
-    <div class="inline">
-
-    <a class="btn btn-small btn-light"
-    href="{{ url_for('employee_edit',user_id=employee.id) }}">
-    Edit Profile
-    </a>
-
-    <a class="btn btn-small btn-purple"
-    href="{{ url_for('permissions',employee=employee.id) }}">
-    Permissions
-    </a>
-
-    <a class="btn btn-small btn-light"
-    href="{{ url_for('timeline',employee=employee.id) }}">
-    Timeline
-    </a>
-
-    </div>
-
-    <br><br>
-
-    <form method="post" class="inline"
-    action="{{ url_for('employee_status',user_id=employee.id) }}">
-
-    {{ token() }}
-
-    <select name="status">
-
-    {% for status in ['Pending','Approved','Rejected','Disabled'] %}
-
-    <option {{ 'selected' if status==employee.status else '' }}>
-    {{ status }}
-    </option>
-
-    {% endfor %}
-
-    </select>
-
-    <button class="btn btn-small">Save Access</button>
-
-    </form>
-
-    </td>
 
     </tr>
 
     {% else %}
 
     <tr>
-    <td colspan="7" class="empty">No employees registered.</td>
+    <td colspan="6" class="empty">No employees registered.</td>
     </tr>
 
     {% endfor %}
@@ -492,7 +460,7 @@ def employee_status(user_id):
 
     flash("Employee account status updated.")
 
-    return redirect(url_for("workforce"))
+    return redirect(url_for("employee_edit", user_id=user_id))
 
 
 @app.route("/employee/<int:user_id>/edit", methods=["GET", "POST"])
@@ -549,13 +517,38 @@ def employee_edit(user_id):
 
             flash("Employee profile updated.")
 
-            return redirect(url_for("workforce"))
+            return redirect(url_for("employee_edit", user_id=user_id))
 
     return page("Edit Employee", """
 
-    <h1>{{ employee.name }}</h1>
+    <div class="page-heading">
+      <div>
+        <div class="muted" style="margin-bottom:5px"><a href="{{ url_for('workforce') }}">Workforce Management</a> / Employee Profile</div>
+        <h1>{{ employee.name }}</h1>
+        <p class="muted">{{ employee.email }} · Employee ID {{ employee.employee_code }}</p>
+      </div>
+      <a class="btn btn-light" href="{{ url_for('workforce') }}">Back to Directory</a>
+    </div>
 
-    <p class="muted">{{ employee.email }}</p>
+    <section class="card" style="display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap">
+      <div>
+        <h2 style="margin-bottom:5px">HR controls</h2>
+        <div class="muted">Current account status: {{ badge(employee.status) }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="btn btn-purple" href="{{ url_for('permissions',employee=employee.id) }}">Manage Permissions</a>
+        <a class="btn btn-light" href="{{ url_for('timeline',employee=employee.id) }}">View Timeline</a>
+        <form method="post" action="{{ url_for('employee_status',user_id=employee.id) }}" style="display:flex;align-items:center;gap:8px;margin:0">
+          {{ token() }}
+          <select name="status" aria-label="Employee account status" style="min-height:38px;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px">
+            {% for status in ['Pending','Approved','Rejected','Disabled'] %}
+            <option {{ 'selected' if status==employee.status else '' }}>{{ status }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn" style="min-height:38px">Save Status</button>
+        </form>
+      </div>
+    </section>
 
     <div class="card">
 

@@ -7090,27 +7090,63 @@ def approvals():
 
     return page("Approvals", """
 
-    <h1>Central Approval Center</h1>
+    <style>
+      .approval-page { max-width: 1180px; margin: 0 auto; }
+      .approval-hero { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin:8px 0 24px; }
+      .approval-hero h1 { margin:0 0 6px; font-size:28px; }
+      .approval-hero p { margin:0; }
+      .approval-summary { display:flex; align-items:center; gap:14px; padding:16px 20px; min-width:190px; border:1px solid var(--border,#e5e7eb); border-radius:12px; background:var(--surface,#fff); }
+      .approval-summary-number { font-size:28px; line-height:1; font-weight:700; }
+      .approval-summary-label { color:var(--text-secondary,#667085); font-size:12px; }
+      .approval-section-title { margin:0 0 12px; font-size:16px; }
+      .approval-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(250px,1fr)); gap:14px; }
+      .approval-card { display:flex; align-items:center; gap:14px; min-height:96px; padding:18px; color:inherit; text-decoration:none; background:var(--surface,#fff); border:1px solid var(--border,#e5e7eb); border-radius:12px; box-shadow:0 2px 8px rgba(16,24,40,.04); transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease; }
+      .approval-card:hover { transform:translateY(-2px); border-color:var(--border-strong,#cbd5e1); box-shadow:0 8px 20px rgba(16,24,40,.09); text-decoration:none; }
+      .approval-card-icon { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; border-radius:11px; background:var(--bg-secondary,#f3f4f6); font-size:19px; }
+      .approval-card-main { flex:1; min-width:0; }
+      .approval-card-title { display:block; font-weight:650; font-size:14px; margin-bottom:5px; }
+      .approval-card-sub { color:var(--text-secondary,#667085); font-size:12px; }
+      .approval-count { min-width:34px; height:30px; padding:0 9px; display:grid; place-items:center; border-radius:20px; background:var(--bg-secondary,#f3f4f6); font-weight:700; }
+      .approval-count.has-pending { background:#fff4e5; color:#9a5700; }
+      .approval-arrow { color:var(--text-muted,#737373); font-size:20px; }
+      .approval-empty { padding:30px; text-align:center; background:var(--surface,#fff); border:1px solid var(--border,#e5e7eb); border-radius:12px; }
+      .approval-empty strong { display:block; font-size:16px; margin-bottom:5px; }
+      @media(max-width:650px) { .approval-hero { align-items:stretch; flex-direction:column; } .approval-summary { min-width:0; } }
+    </style>
 
-    <p class="muted">
-    Review outstanding employee requests.
-    </p>
+    <main class="approval-page">
+      <header class="approval-hero">
+        <div>
+          <h1>Central Approval Center</h1>
+          <p class="muted">Review outstanding employee requests and open the relevant queue.</p>
+        </div>
+        <div class="approval-summary">
+          <span class="approval-summary-number">{{ pending|sum(attribute='value') }}</span>
+          <span class="approval-summary-label">requests<br>awaiting review</span>
+        </div>
+      </header>
 
-    <div class="stat-grid">
-
-    {% for item in pending %}
-
-    <a class="stat" href="{{ item.link }}">
-
-    <strong>{{ item.label }}</strong>
-    <div class="stat-number">{{ item.value }}</div>
-    <p class="muted">Awaiting review</p>
-
-    </a>
-
-    {% endfor %}
-
-    </div>
+      <section aria-label="Approval queues">
+        <h2 class="approval-section-title">Approval queues</h2>
+        {% if pending %}
+        <div class="approval-list">
+          {% for item in pending %}
+          <a class="approval-card" href="{{ item.link }}">
+            <span class="approval-card-icon" aria-hidden="true">✓</span>
+            <span class="approval-card-main">
+              <span class="approval-card-title">{{ item.label }}</span>
+              <span class="approval-card-sub">{{ 'Open requests to review' if item.value else 'No requests currently awaiting review' }}</span>
+            </span>
+            <span class="approval-count {{ 'has-pending' if item.value else '' }}">{{ item.value }}</span>
+            <span class="approval-arrow" aria-hidden="true">›</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="approval-empty"><strong>No approval queues available</strong><span class="muted">There are no approval categories to display.</span></div>
+        {% endif %}
+      </section>
+    </main>
 
     """, pending=pending)
 
@@ -7462,67 +7498,26 @@ def analytics():
 
     return page("HR Analytics", """
 
-    <h1>HR Analytics Dashboard</h1>
-
-    <p class="muted">Live company statistics.</p>
-
-    <div class="stat-grid">
-
-    {% for label,value in statistics %}
-
-    <div class="stat">
-    {{ label }}
-    <div class="stat-number">{{ value }}</div>
-    </div>
-
-    {% endfor %}
-
-    </div>
-
-    <div class="two-columns">
-
-    <div class="card">
-
-    <h2>Employees by Department</h2>
-
-    {% for item in departments_data %}
-
-    <div class="activity">
-
-    <strong>{{ item.department }}</strong>
-
-    <p>{{ item.total }} employees</p>
-
-    <div class="progress">
-    <div style="width:{{ item.total/employees*100 if employees else 0 }}%">
-    </div>
-    </div>
-
-    </div>
-
-    {% else %}
-
-    <p>No employees registered.</p>
-
-    {% endfor %}
-
-    </div>
-
-    <div class="card">
-
-    <h2>Task Completion</h2>
-
-    <div class="stat-number">{{ completion }}%</div>
-
-    <p>{{ task_completed }} of {{ task_total }} tasks completed.</p>
-
-    <div class="progress">
-    <div style="width:{{ completion }}%"></div>
-    </div>
-
-    </div>
-
-    </div>
+    <style>
+      .analytics-page{max-width:1200px;margin:0 auto}.analytics-heading{margin:8px 0 22px}.analytics-heading h1{margin:0 0 6px;font-size:28px}.analytics-heading p{margin:0;color:#667085}
+      .analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}.analytics-kpi{padding:20px;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;box-shadow:0 2px 8px #10182808}.analytics-kpi-label{font-size:13px;color:#667085}.analytics-kpi-value{font-size:30px;font-weight:750;margin-top:8px;color:var(--text,#111)}
+      .analytics-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.analytics-panel{padding:22px;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;box-shadow:0 2px 8px #10182808}.analytics-panel h2{margin:0 0 16px;font-size:16px}.analytics-dept{padding:12px 0;border-bottom:1px solid var(--border,#e5e7eb)}.analytics-dept:last-child{border-bottom:0}.analytics-dept-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:8px}.analytics-track{height:8px;background:#eef0f3;border-radius:99px;overflow:hidden}.analytics-fill{height:100%;background:#4f46e5;border-radius:99px}.analytics-progress{font-size:34px;font-weight:750;margin:10px 0}.analytics-note{color:#667085;margin:0}
+      @media(max-width:760px){.analytics-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.analytics-panels{grid-template-columns:1fr}}@media(max-width:420px){.analytics-kpis{grid-template-columns:1fr 1fr;gap:8px}.analytics-kpi{padding:14px}}
+    </style>
+    <main class="analytics-page">
+      <header class="analytics-heading"><h1>HR Analytics Dashboard</h1><p>Live company statistics.</p></header>
+      <section class="analytics-kpis" aria-label="Company statistics">
+        {% for label,value in statistics %}<article class="analytics-kpi"><div class="analytics-kpi-label">{{ label }}</div><div class="analytics-kpi-value">{{ value }}</div></article>{% endfor %}
+      </section>
+      <section class="analytics-panels">
+        <article class="analytics-panel"><h2>Employees by Department</h2>
+          {% for item in departments_data %}
+          <div class="analytics-dept"><div class="analytics-dept-head"><strong>{{ item.department or 'Unassigned' }}</strong><span>{{ item.total }}</span></div><div class="analytics-track"><div class="analytics-fill" style="width:{{ item.total/employees*100 if employees else 0 }}%"></div></div></div>
+          {% else %}<p class="analytics-note">No employees registered.</p>{% endfor %}
+        </article>
+        <article class="analytics-panel"><h2>Task Completion</h2><div class="analytics-progress">{{ completion }}%</div><p class="analytics-note">{{ task_completed }} of {{ task_total }} tasks completed.</p><div class="analytics-track" style="margin-top:18px"><div class="analytics-fill" style="width:{{ completion }}%"></div></div></article>
+      </section>
+    </main>
 
     """,
         employees=employees,
@@ -8496,32 +8491,21 @@ def reports():
 
     return page("Reports", """
 
-    <h1>Company Reports</h1>
-
-    <p class="muted">
-    Download company reports compatible with Microsoft Excel.
-    </p>
-
-    <div class="metro-grid">
-
-    {% for key,config in reports_data.items() %}
-
-    <a class="metro-tile"
-    href="{{ url_for('download_report',report_type=key) }}">
-
-    <div class="metro-icon teal">
-    {{ icon('file') }}
-    </div>
-
-    <div class="metro-title">{{ config[0] }}</div>
-
-    <span class="muted">Download CSV</span>
-
-    </a>
-
-    {% endfor %}
-
-    </div>
+    <style>
+      .reports-page{max-width:1200px;margin:0 auto}.reports-heading{margin:8px 0 22px}.reports-heading h1{font-size:28px;margin:0 0 6px}.reports-heading p{margin:0;color:#667085}.reports-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.report-card{display:flex;align-items:center;gap:13px;min-height:82px;padding:16px;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;color:inherit;text-decoration:none;box-shadow:0 2px 8px #10182808;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}.report-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px #10182812;border-color:#cbd5e1;text-decoration:none}.report-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;background:#eef2ff;color:#4338ca;border-radius:11px}.report-icon svg{width:20px;height:20px}.report-copy{min-width:0;flex:1}.report-title{display:block;font-weight:650;font-size:14px;line-height:1.35}.report-action{display:block;margin-top:5px;color:#667085;font-size:12px}.report-arrow{font-size:19px;color:#667085}
+    </style>
+    <main class="reports-page">
+      <header class="reports-heading"><h1>Company Reports</h1><p>Download company reports compatible with Microsoft Excel.</p></header>
+      <section class="reports-grid" aria-label="Available reports">
+        {% for key,config in reports_data.items() %}
+        <a class="report-card" href="{{ url_for('download_report',report_type=key) }}">
+          <span class="report-icon" aria-hidden="true">{{ icon('file') }}</span>
+          <span class="report-copy"><span class="report-title">{{ config[0] }}</span><span class="report-action">Download CSV</span></span>
+          <span class="report-arrow" aria-hidden="true">↓</span>
+        </a>
+        {% endfor %}
+      </section>
+    </main>
 
     """, reports_data=REPORTS)
 

@@ -818,43 +818,8 @@ def dashboard():
         {% endif %}
     </div>
 
-    <!-- 2. STRUCTURED APPLICATION MODULES DIRECTORY (TOP PRIORITY) -->
-    <section class="module-directory-section" style="margin-top:0;margin-bottom:22px">
-        <div class="toolbar">
-            <div>
-                <h2 style="text-transform:uppercase;letter-spacing:0.06em;font-size:13px">Application Modules</h2>
-                <p class="muted" style="margin:2px 0 0">Organized corporate portal directory.</p>
-            </div>
-            <div class="dashboard-search">
-                <input id="dashboardSearch" type="search" placeholder="Search modules..." oninput="filterTiles(this)">
-            </div>
-        </div>
-
-        {% if module_groups %}
-        <div class="module-groups-grid">
-            {% for group in module_groups %}
-            <div class="module-group-card">
-                <div class="module-group-title">{{ group.name }}</div>
-                <div class="module-list">
-                    {% for item in group['items'] %}
-                    <a class="metro-tile" href="{{ item.link }}">
-                        <span class="metro-icon mono">{{ icon(item.icon) }}</span>
-                        <span class="metro-title">{{ item.label }}</span>
-                        <span class="metro-arrow">&rsaquo;</span>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% else %}
-        <div class="card empty">
-            <h2>Your account has been approved</h2>
-            <p>HR has not assigned any portal permissions yet. Please contact Human Resources for access.</p>
-        </div>
-        {% endif %}
-    </section>
-
+    <!-- Daily attendance check-in at the top of the dashboard -->
+    """ + ATTENDANCE_CARD + """
 
     <!-- 3. QUICK STATISTICS KPI CARDS -->
     {% if statistics %}
@@ -940,9 +905,6 @@ def dashboard():
                 </div>
             </section>
             {% endif %}
-
-            <!-- Existing Daily Attendance Check-in / Check-out Module -->
-            """ + ATTENDANCE_CARD + """
 
         </div>
 
