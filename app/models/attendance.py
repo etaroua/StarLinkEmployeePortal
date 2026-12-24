@@ -16,16 +16,9 @@ from app.core.security import field
 from app.core.utils import now, stamp, today
 
 # Pending cross-module imports (to be wired as their source patches are extracted):
-# - slh_attendance_hours (app.py L30603-30643)
-# - slh_can_view_employee (app.py L30578-30596)
-# - slh_date, slh_timedelta (app.py L30120)
-# - fh_date, fh_timedelta (app.py L32849)
-# - sx_date, sx_datetime, sx_time (app.py L44101), sx_sqlite (L44110), SX_TZ (L44113),
-#   sx_now (L44126-44127), sx_stamp (L44130-44131), sx_csrf (L44140-44148),
-#   sx_audit (L44151-44162), sx_work_mode (L44330-44339)
 
 
-# --- current_attendance (app.py L4989-L4997) ---
+# --- current_attendance 
 def current_attendance():
 
     if not allowed("attendance"):
@@ -37,7 +30,7 @@ def current_attendance():
     """, (g.user["id"], today()))
 
 
-# --- DAILY ATTENDANCE (app.py L6501-L6969) ---
+# --- DAILY ATTENDANCE 
 def camera_signer():
 
     return URLSafeTimedSerializer(
@@ -509,7 +502,7 @@ def mark_attendance():
     return redirect(back)
 
 
-# --- slh_attendance_times (app.py L30650-L30731) ---
+# --- slh_attendance_times 
 @app.get("/working-hours/attendance-times")
 @login_required
 def slh_attendance_times():
@@ -594,7 +587,7 @@ def slh_attendance_times():
     }, 200, {"Cache-Control": "private, no-store"}
 
 
-# --- fh_attendance_times (app.py L33638-L33715) ---
+# --- fh_attendance_times 
 @app.get("/final-hours/attendance")
 @login_required
 def fh_attendance_times():
@@ -675,7 +668,7 @@ def fh_attendance_times():
     }
 
 
-# --- sx_manual_attendance (app.py L44383-L44737) ---
+# --- sx_manual_attendance
 @app.post("/attendance/manual")
 @login_required
 def sx_manual_attendance():

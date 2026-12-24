@@ -16,19 +16,8 @@ from app.services.permission_service import (
     mx_real_admin,
 )
 
-# Already extracted elsewhere (no duplication):
-# - close_db (app.py L143-L148) -> app/core/database.py
-# - load_user (app.py L791-L841) -> app/core/security.py
-# - security_headers (app.py L8719-L8731) -> app/core/security.py
-# - sl_validate_new_passwords (app.py L25504-L25576) -> app/core/security.py
-#
-# NOTE: Final app/__init__.py must preserve exact before_request execution order:
-#   load_user -> required_profile_gate -> mandatory_onboarding (wrapped per L12713-L12750)
-#   -> sl_validate_new_passwords -> mx_authorize_page
-# Also apply the L35016-L35030 hook ordering patch if using the SLP profile flow.
 
-
-# --- PREVIOUS ROUTE COMPATIBILITY ALIASES (app.py L8614-L8646) ---
+# --- PREVIOUS ROUTE COMPATIBILITY ALIASES 
 ALIASES = {
     "/documents": "documents",
     "/attendance": "attendance",
@@ -221,10 +210,10 @@ def flf_redirect_flow(response):
 
 
     # =================================================
-    # LOGIN AND SIGNUP
+    # LOGIN 
     # =================================================
 
-    if endpoint in ("login", "signup"):
+    if endpoint == "login":
 
         known_destinations = {
 
@@ -325,7 +314,6 @@ def mx_authorize_page():
 
     if endpoint in (
         "login",
-        "signup",
         "logout",
         "profile",
         "profile_details",

@@ -6,7 +6,7 @@ from app.core.decorators import login_required
 from app.core.permissions import admin, require
 from app.core.security import audit
 
-# Pending cross-module imports (to be wired as their source modules are extracted):
+# Pending cross-module imports
 
 
 # --- TASK COMPLETION 

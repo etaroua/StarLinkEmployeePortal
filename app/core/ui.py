@@ -1313,14 +1313,14 @@ tbody tr:hover { background: var(--surface-subtle); }
     border: 1px solid var(--border-strong);
 }
 .badge.approved, .badge.completed, .badge.resolved, .badge.verified, .badge.closed, .badge.active, .sl-wc-status.done {
-    background: var(--btn-primary-bg);
-    color: var(--btn-primary-text);
-    border-color: var(--btn-primary-bg);
+    background: #e7f5ec !important;
+    color: #176b35 !important;
+    border: 1px solid #9dd5ad !important;
 }
 .badge.rejected, .badge.expired, .badge.disabled, .badge.cancelled, .badge.missing, .badge.not-submitted {
-    background: var(--surface);
-    color: var(--text);
-    border: 1px dashed var(--border-dark);
+    background: #fde9e8 !important;
+    color: #a5221b !important;
+    border: 1px solid #efb2ae !important;
 }
 .badge.pending, .badge.in-progress, .badge.open, .badge.waiting, .badge.draft, .badge.submitted, .sl-wc-status.active {
     background: var(--bg-secondary);
@@ -1534,7 +1534,7 @@ oninput="searchTable(this)">
 <td><strong>{{ label }}</strong></td>
 
 <td>
-<input type="checkbox" name="view_{{ key }}"
+<input type="checkbox" name="view_{{ key }}" value="1"
 data-view {{ 'checked' if perm.get('view') else '' }}
 onchange="permissionChange(this)">
 </td>
@@ -1542,7 +1542,7 @@ onchange="permissionChange(this)">
 {% for action in ['create','edit','delete'] %}
 <td>
 {% if action in supported %}
-<input type="checkbox" name="{{ action }}_{{ key }}"
+<input type="checkbox" name="{{ action }}_{{ key }}" value="1"
 data-action data-supported="1"
 {{ 'checked' if perm.get(action) else '' }}
 {{ '' if perm.get('view') else 'disabled' }}>

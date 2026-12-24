@@ -199,8 +199,6 @@ def sl_validate_new_passwords():
 
     protected_endpoints = {
 
-        "signup",
-
         "add_employee",
 
         "employee_reset_password",

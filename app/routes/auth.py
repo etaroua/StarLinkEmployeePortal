@@ -1,16 +1,11 @@
-import sqlite3
-
 from flask import flash, g, redirect, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from app import app
-from app.core.database import db, insert, row, save
+from app.core.database import row, save
 from app.core.decorators import login_required
 from app.core.security import audit, field, signature
 from app.core.ui import page
-from app.core.utils import stamp
-from app.models.user import employee_error
-from app.services.employee_service import employee_fields, validate_fields
 
 
 # --- HOME / LOGIN / LOGOUT (app.py L3794-L3898) ---
@@ -99,11 +94,6 @@ def login():
 
     </form>
 
-    <p style="text-align:center;margin-top:25px">
-    New employee?
-    <a href="{{ url_for('signup') }}">Create an account</a>
-    </p>
-
     <p class="muted" style="text-align:center">
     Account access is controlled by Human Resources.
     </p>
@@ -121,98 +111,7 @@ def logout():
     return redirect(url_for("login"))
 
 
-# --- SIGNUP (app.py L4005-L4092) ---
-@app.route("/signup", methods=["GET", "POST"])
-def signup():
-
-    if g.user:
-        return redirect(url_for("dashboard"))
-
-    fields = employee_fields()
-
-    if request.method == "POST":
-
-        data = validate_fields(fields)
-
-        password = request.form.get("password", "")
-        confirm = request.form.get("confirm", "")
-
-        data["email"] = data["email"].lower()
-
-        error = employee_error(data, password, confirm)
-
-        if error:
-            flash(error, "error")
-
-        else:
-
-            try:
-
-                insert("users", {
-                    **data,
-                    "password": generate_password_hash(password),
-                    "role": "Employee",
-                    "status": "Pending",
-                    "created_at": stamp()
-                })
-
-                flash(
-                    "Registration successful. "
-                    "HR must approve your account and grant access."
-                )
-
-                return redirect(url_for("login"))
-
-            except sqlite3.IntegrityError:
-
-                db().rollback()
-                flash("Employee already exists.", "error")
-
-    return page("Registration", """
-
-    <h1>Employee Registration</h1>
-
-    <p class="muted">
-    Create your STAR LINK employee account.
-    </p>
-
-    <form method="post">
-
-    {{ token() }}
-
-    <div class="form-grid">
-
-    {% for f in fields %}
-    {{ input_field(f,request.form.get(f.name,'')) }}
-    {% endfor %}
-
-    <div class="form-group">
-    <label>Password</label>
-    <input type="password" name="password" minlength="10" required>
-    </div>
-
-    <div class="form-group">
-    <label>Confirm Password</label>
-    <input type="password" name="confirm" required>
-    </div>
-
-    </div>
-
-    <button class="btn btn-purple btn-block">
-    Register Employee
-    </button>
-
-    </form>
-
-    <p style="text-align:center">
-    Already registered?
-    <a href="{{ url_for('login') }}">Sign In</a>
-    </p>
-
-    """, fields=fields)
-
-
-# --- PASSWORD SETTINGS (app.py L8315-L8405) ---
+# --- PASSWORD SETTINGS 
 @app.route("/settings/password", methods=["GET", "POST"])
 @login_required
 def password_settings():
